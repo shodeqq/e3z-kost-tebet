@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>E3Z Kost Tebet — Lightweight 3D Room Explorer</title>
-  <meta name="description" content="Explore Kost Putra E3Z 2.0 Tebet and E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet in lightweight interactive 3D or 2D floor plan." />
+  <title>E3Z Kost Tebet — Welcome, Profile &amp; Interactive 3D Room Explorer</title>
+  <meta name="description" content="Welcome to E3Z Kost Tebet in Tebet Barat, Jakarta Selatan. Meet the owner, explore our kost profile, and tour Kost Putra E3Z 2.0 and E3Z Exclusive & Private Fitness Studio in lightweight 3D." />
   <style>
     :root {
-      --bg: #eef2f5;
+      --bg: #f4f6f8;
       --surface: #ffffff;
       --surface-soft: #f6f8fa;
       --ink: #132030;
@@ -16,6 +16,7 @@
       --brand: #0f766e;
       --brand-dark: #0b5a54;
       --brand-soft: #e6f5f3;
+      --brand-mid: #14b8a6;
       --accent: #c2410c;
       --gym: #b45309;
       --gym-soft: #fef3c7;
@@ -23,59 +24,384 @@
       --occupied-soft: #e2e8f0;
       --wa: #16a34a;
       --wa-dark: #15803d;
-      --shadow: 0 10px 30px rgba(19, 32, 48, 0.14);
+      --shadow-sm: 0 4px 14px rgba(19, 32, 48, 0.06);
+      --shadow: 0 12px 32px rgba(19, 32, 48, 0.12);
       --radius: 16px;
       --topbar-h: 58px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
-      overflow: hidden; background: var(--bg); color: var(--ink);
+    html {
+      scroll-behavior: smooth;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px; line-height: 1.4;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--bg);
     }
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    body.mode-landing { overflow-x: hidden; overflow-y: auto; }
+    body.mode-explorer { overflow: hidden; height: 100dvh; }
 
     button, a { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
-
-    /* App Shell */
-    #app {
-      position: relative; width: 100%; height: 100%;
-      display: flex; flex-direction: column; overflow: hidden;
+    img { max-width: 100%; display: block; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      background: rgba(19, 32, 48, 0.07);
+      padding: 1px 5px;
+      border-radius: 5px;
     }
 
-    /* Top Header */
-    .topbar {
-      position: relative; z-index: 30;
-      min-height: var(--topbar-h);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--line);
-      padding: 8px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .brand {
-      display: flex; align-items: center; gap: 8px; min-width: 0;
-    }
+    /* =====================================================================
+     *  SHARED BRAND / BUTTON PRIMITIVES
+     * ===================================================================== */
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; text-decoration: none; }
     .brand-badge {
       width: 34px; height: 34px; border-radius: 10px;
       background: linear-gradient(135deg, #132030, #0f766e);
       color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.4px;
       display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(15, 118, 110, 0.24);
     }
     .brand-text { min-width: 0; }
-    .brand-title {
-      font-weight: 800; font-size: 14px; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis;
+    .brand-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-primary {
+      background: var(--brand); color: #fff; font-weight: 800; font-size: 13px;
+      padding: 11px 18px; border-radius: 12px; text-decoration: none;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.28);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .brand-sub {
-      font-size: 11px; color: var(--ink-muted); white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis;
+    .btn-primary:hover { background: var(--brand-dark); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.96); color: var(--ink); font-weight: 700; font-size: 12.5px;
+      padding: 10px 15px; border-radius: 12px; border: 1px solid var(--line);
+      text-decoration: none; box-shadow: var(--shadow-sm);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .top-actions {
-      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    .btn-secondary:hover { background: #fff; border-color: #94a3b8; }
+
+    .btn-ghost {
+      background: transparent; color: var(--ink); font-weight: 700; font-size: 12.5px;
+      padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line);
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.15s ease;
     }
+    .btn-ghost:hover { background: var(--surface-soft); }
+
+    .btn-wa {
+      width: 100%; background: var(--wa); color: #fff; text-decoration: none;
+      font-weight: 800; font-size: 13px; padding: 11px 14px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25); transition: 0.15s ease;
+    }
+    .btn-wa:hover { background: var(--wa-dark); }
+
+    .badge {
+      font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.35px; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge-available { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge-occupied { background: var(--occupied-soft); color: var(--occupied); }
+    .badge-facility { background: var(--gym-soft); color: var(--gym); }
+    .badge-rating { background: #fef9c3; color: #854d0e; }
+    .badge-sample { background: #fff7ed; color: #c2410c; border: 1px dashed #fdba74; }
+    .badge-dark { background: rgba(19, 32, 48, 0.08); color: var(--ink); }
+
+    /* =====================================================================
+     *  VIEW 1: LANDING / GREETINGS / PROFILE / OWNER / BRANCHES
+     * ===================================================================== */
+    #landingView { display: block; width: 100%; }
+    body.mode-explorer #landingView { display: none; }
+
+    /* Sticky Landing Nav */
+    .land-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .land-nav-inner {
+      max-width: 1080px; margin: 0 auto; padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .land-links {
+      display: none; align-items: center; gap: 18px;
+      font-size: 13px; font-weight: 700; color: var(--ink-muted);
+    }
+    .land-links a { text-decoration: none; transition: color 0.15s ease; }
+    .land-links a:hover { color: var(--brand); }
+    .nav-cta { padding: 8px 14px; font-size: 12.5px; border-radius: 10px; }
+
+    /* Draft notice bar (toggle via DATA.showDraftBanner) */
+    .draft-strip {
+      background: #fef3c7; border-bottom: 1px solid #f59e0b; color: #92400e;
+      font-size: 11.5px; font-weight: 600; text-align: center;
+      padding: 7px 14px; display: none; align-items: center; justify-content: center; gap: 10px;
+    }
+    .draft-strip.show { display: flex; }
+    .draft-strip button { font-weight: 800; color: #92400e; font-size: 15px; line-height: 1; padding: 0 4px; }
+
+    /* Hero Greeting Section */
+    .hero {
+      position: relative;
+      background:
+        radial-gradient(ellipse 80% 60% at 85% 18%, rgba(20, 184, 166, 0.22), transparent 65%),
+        radial-gradient(ellipse 65% 55% at 12% 85%, rgba(194, 65, 12, 0.10), transparent 65%),
+        linear-gradient(160deg, #0f1c2c 0%, #11343a 58%, #0e5a54 100%);
+      color: #fff;
+      overflow: hidden;
+      padding: 44px 16px 52px;
+    }
+    .hero-inner {
+      max-width: 1080px; margin: 0 auto;
+      display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center;
+    }
+    .greeting-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 12px; font-weight: 700; color: #ccfbf1;
+      margin-bottom: 14px;
+    }
+    .greeting-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #34d399;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+    }
+    .hero h1 {
+      margin: 0 0 12px; font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900; line-height: 1.12; letter-spacing: -0.6px;
+    }
+    .hero p.hero-lead {
+      margin: 0 0 22px; font-size: clamp(14px, 2vw, 16px);
+      color: rgba(241, 245, 249, 0.88); max-width: 560px; line-height: 1.55;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hero .btn-primary {
+      background: #14b8a6; color: #052e2b; padding: 13px 22px; font-size: 14px;
+      box-shadow: 0 10px 26px rgba(20, 184, 166, 0.35);
+    }
+    .hero .btn-primary:hover { background: #2dd4bf; }
+    .hero .btn-secondary {
+      background: rgba(255, 255, 255, 0.1); color: #fff;
+      border-color: rgba(255, 255, 255, 0.28); box-shadow: none; padding: 12px 18px;
+    }
+    .hero .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .hero-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px; padding: 18px;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.22);
+    }
+    .hero-visual {
+      width: 100%; border-radius: 14px;
+      background: linear-gradient(180deg, rgba(207, 227, 242, 0.92), rgba(220, 228, 223, 0.95));
+      padding: 12px 12px 6px; margin-bottom: 14px;
+      position: relative; overflow: hidden;
+    }
+    .hero-visual svg { width: 100%; height: auto; display: block; }
+    .hero-visual-tag {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(19, 32, 48, 0.86); color: #fff;
+      font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+    .hero-mini-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center;
+    }
+    .hero-mini-stat {
+      background: rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 9px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .hero-mini-stat strong { display: block; font-size: 15px; font-weight: 800; color: #fff; }
+    .hero-mini-stat span { font-size: 10.5px; color: #cbd5e1; }
+
+    /* Content Sections */
+    .land-section { max-width: 1080px; margin: 0 auto; padding: 40px 16px; }
+    .section-eyebrow {
+      font-size: 11px; font-weight: 800; color: var(--brand);
+      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;
+    }
+    .section-heading {
+      margin: 0 0 8px; font-size: clamp(22px, 3.2vw, 28px);
+      font-weight: 900; letter-spacing: -0.35px; color: var(--ink);
+    }
+    .section-sub { margin: 0 0 22px; color: var(--ink-muted); max-width: 680px; font-size: 14px; }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px; box-shadow: var(--shadow-sm);
+    }
+    .stat-val { font-size: 20px; font-weight: 900; color: var(--ink); line-height: 1.2; }
+    .stat-val.accent { color: var(--brand-dark); }
+    .stat-label { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); margin-top: 3px; }
+    .stat-hint { font-size: 10.5px; color: #9a3412; margin-top: 4px; font-weight: 600; }
+
+    /* Profile Grid */
+    .profile-grid {
+      display: grid; grid-template-columns: 1fr; gap: 16px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+      padding: 20px; box-shadow: var(--shadow-sm);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 9px;
+      background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink);
+    }
+    .pill.highlight { background: var(--brand-soft); border-color: #99f6e4; color: var(--brand-dark); }
+    .pill.rule { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+
+    .landmark-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .landmark-list li {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 10px; background: var(--surface-soft); border-radius: 10px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .landmark-dist { font-size: 11.5px; font-weight: 800; color: var(--brand-dark); white-space: nowrap; }
+
+    /* Owner & Tenure Card */
+    .owner-wrap {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 22px;
+      box-shadow: var(--shadow); overflow: hidden;
+      display: grid; grid-template-columns: 1fr;
+    }
+    .owner-left {
+      background: linear-gradient(155deg, #132030 0%, #0f4c4c 100%);
+      color: #fff; padding: 26px 22px;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    }
+    .owner-avatar {
+      width: 72px; height: 72px; border-radius: 20px;
+      background: linear-gradient(135deg, #14b8a6, #fbbf24);
+      color: #0b1e24; font-size: 26px; font-weight: 900;
+      display: grid; place-items: center; overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+    }
+    .owner-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .owner-name { margin: 0; font-size: 22px; font-weight: 900; }
+    .owner-role { font-size: 12.5px; color: #99f6e4; font-weight: 700; margin-top: 2px; }
+    .owner-since-box {
+      width: 100%; background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .owner-since-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: #cbd5e1; font-weight: 700; }
+    .owner-since-val { font-size: 17px; font-weight: 900; color: #fef08a; margin-top: 2px; }
+    .owner-since-sub { font-size: 11px; color: #e2e8f0; margin-top: 3px; }
+    .owner-right { padding: 24px 22px; display: flex; flex-direction: column; gap: 16px; }
+    .owner-quote {
+      margin: 0; padding: 14px 16px; border-left: 4px solid var(--brand);
+      background: var(--surface-soft); border-radius: 0 12px 12px 0;
+      font-size: 13.5px; color: #1e293b; font-style: italic;
+    }
+    .timeline { display: flex; flex-direction: column; gap: 10px; }
+    .tl-item {
+      display: grid; grid-template-columns: 90px 1fr; gap: 12px; align-items: start;
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+    }
+    .tl-year {
+      font-size: 12px; font-weight: 900; color: var(--brand-dark);
+      background: var(--brand-soft); padding: 4px 8px; border-radius: 8px; text-align: center;
+    }
+    .tl-title { font-weight: 800; font-size: 13px; }
+    .tl-desc { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+    .owner-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+
+    /* Branches Cards */
+    .branches-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .branch-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+      padding: 20px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 12px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .branch-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #99f6e4; }
+    .branch-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .branch-name { margin: 0; font-size: 18px; font-weight: 900; }
+    .branch-addr { margin: 0; font-size: 12px; color: var(--ink-muted); }
+    .branch-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .branch-meta-box {
+      background: var(--surface-soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+    }
+    .branch-meta-box span { display: block; font-size: 10px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; }
+    .branch-meta-box strong { font-size: 12px; font-weight: 800; display: block; margin-top: 2px; }
+    .branch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+    .branch-actions .btn-primary { flex: 1; min-width: 170px; }
+
+    /* Bottom Explore Banner */
+    .explore-banner {
+      background: linear-gradient(135deg, #0f766e, #132030);
+      color: #fff; border-radius: 22px; padding: 28px 22px;
+      text-align: center; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .explore-banner h2 { margin: 0; font-size: clamp(21px, 3vw, 27px); font-weight: 900; }
+    .explore-banner p { margin: 0; max-width: 560px; color: #e2e8f0; font-size: 13.5px; }
+    .explore-banner .hero-actions { justify-content: center; margin-top: 4px; }
+    .explore-banner .btn-primary { background: #14b8a6; color: #052e2b; font-size: 14px; padding: 13px 22px; }
+    .explore-banner .btn-secondary { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28); }
+
+    .land-footer {
+      border-top: 1px solid var(--line); background: #fff;
+      padding: 20px 16px; margin-top: 18px;
+      font-size: 12px; color: var(--ink-muted);
+    }
+    .land-footer-inner {
+      max-width: 1080px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .land-footer a { text-decoration: none; font-weight: 700; color: var(--brand-dark); }
+
+    /* =====================================================================
+     *  VIEW 2: INTERACTIVE 3D KOS EXPLORER (Lazy-initialized on click!)
+     * ===================================================================== */
+    #explorerView {
+      display: none; position: relative; width: 100%; height: 100dvh;
+      flex-direction: column; overflow: hidden; background: var(--bg);
+    }
+    body.mode-explorer #explorerView { display: flex; }
+
+    .topbar {
+      position: relative; z-index: 30;
+      min-height: var(--topbar-h);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .btn-home {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink);
+      display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .btn-home:hover { background: #e6edf2; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .pill-toggle {
       display: inline-flex; align-items: center; background: var(--surface-soft);
       border: 1px solid var(--line); border-radius: 999px; padding: 2px;
@@ -84,30 +410,18 @@
       padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
       color: var(--ink-muted); transition: 0.15s ease;
     }
-    .pill-toggle button.active {
-      background: var(--ink); color: #fff;
-    }
+    .pill-toggle button.active { background: var(--ink); color: #fff; }
 
-    /* Main Workspace */
-    .workspace {
-      position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden;
-    }
-
-    /* Viewport (3D + 2D) */
+    .workspace { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
     .viewport {
       position: relative; flex: 1; min-width: 0; height: 100%;
       background: linear-gradient(180deg, #cfe3f2 0%, #e7eef3 58%, #dce4df 100%);
       overflow: hidden; touch-action: none; user-select: none;
     }
-    #canvas3d {
-      display: block; width: 100%; height: 100%; cursor: grab;
-    }
+    #canvas3d { display: block; width: 100%; height: 100%; cursor: grab; }
     #canvas3d:active { cursor: grabbing; }
 
-    /* Projected 3D Labels */
-    #labelsLayer {
-      position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6;
-    }
+    #labelsLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
     .room-label {
       position: absolute; transform: translate(-50%, -100%);
       padding: 3px 7px; border-radius: 8px;
@@ -126,38 +440,28 @@
     }
     .room-label .sub { display: block; font-size: 9px; font-weight: 600; opacity: 0.92; text-align: center; }
 
-    /* 2D SVG Fallback / Blueprint Mode */
     #plan2d {
       position: absolute; inset: 0; z-index: 8; background: #f4f7f9;
       display: none; flex-direction: column; padding: 72px 14px 120px;
       overflow-y: auto; touch-action: pan-y;
     }
     #plan2d.visible { display: flex; }
-    .plan-wrap {
-      width: 100%; max-width: 760px; margin: 0 auto;
-      display: flex; flex-direction: column; gap: 14px;
-    }
+    .plan-wrap { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .plan-floor-card {
       background: #fff; border: 1px solid var(--line); border-radius: 14px;
       padding: 12px; box-shadow: 0 4px 16px rgba(19, 32, 48, 0.06);
     }
-    .plan-floor-head {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 8px; font-weight: 800; font-size: 13px;
-    }
+    .plan-floor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800; font-size: 13px; }
     .plan-svg { width: 100%; height: auto; display: block; }
     .plan-room { cursor: pointer; transition: opacity 0.15s ease; }
     .plan-room:hover { opacity: 0.88; }
 
-    /* Floating Property + Stage HUD */
     .hud-top {
       position: absolute; top: 10px; left: 10px; right: 10px; z-index: 18;
       display: flex; flex-wrap: wrap; align-items: flex-start;
       justify-content: space-between; gap: 8px; pointer-events: none;
     }
-    .hud-group {
-      display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; max-width: 100%;
-    }
+    .hud-group { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; max-width: 100%; }
     .prop-tabs {
       display: flex; gap: 4px; background: rgba(255, 255, 255, 0.94);
       padding: 4px; border-radius: 12px; border: 1px solid var(--line);
@@ -167,17 +471,12 @@
       padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
       color: var(--ink-muted); white-space: nowrap; transition: 0.15s ease;
     }
-    .prop-tab.active {
-      background: var(--brand); color: #fff;
-      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
-    }
+    .prop-tab.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28); }
 
-    /* 3-Stage Stepper */
     .stepper {
       display: inline-flex; align-items: center; gap: 2px;
       background: rgba(19, 32, 48, 0.9); color: #fff;
-      padding: 4px; border-radius: 999px;
-      box-shadow: 0 6px 16px rgba(19, 32, 48, 0.2);
+      padding: 4px; border-radius: 999px; box-shadow: 0 6px 16px rgba(19, 32, 48, 0.2);
     }
     .step-btn {
       padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -185,22 +484,17 @@
       transition: 0.15s ease;
     }
     .step-btn.active { background: #fff; color: var(--ink); }
-    .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .step-num {
       width: 15px; height: 15px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2); font-size: 9px;
-      display: grid; place-items: center;
+      background: rgba(255, 255, 255, 0.2); font-size: 9px; display: grid; place-items: center;
     }
     .step-btn.active .step-num { background: var(--brand); color: #fff; }
 
-    /* Left-side Controls Strip (Floor + Filter) */
     .hud-controls {
       position: absolute; left: 10px; bottom: 16px; z-index: 18;
       display: flex; flex-direction: column; gap: 6px; pointer-events: none;
     }
-    .control-chip-row {
-      display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto;
-    }
+    .control-chip-row { display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto; }
     .chip {
       padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;
       background: rgba(255, 255, 255, 0.94); border: 1px solid var(--line);
@@ -209,43 +503,23 @@
     }
     .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     .chip.filter-on { background: var(--brand-soft); color: var(--brand-dark); border-color: var(--brand); }
-    .chip-dot {
-      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
-    }
+    .chip-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 
-    /* Notice Banner (Sample Data) */
     .sample-banner {
       position: absolute; top: 56px; left: 10px; z-index: 17;
       background: rgba(254, 243, 199, 0.95); border: 1px solid #f59e0b;
       color: #92400e; font-size: 10.5px; font-weight: 600;
       padding: 4px 9px; border-radius: 8px; max-width: calc(100% - 20px);
-      display: flex; align-items: center; gap: 6px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: none; align-items: center; gap: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
-    .sample-banner button {
-      font-size: 12px; font-weight: 800; color: #92400e; padding: 0 2px; line-height: 1;
-    }
+    .sample-banner.show { display: flex; }
+    .sample-banner button { font-size: 13px; font-weight: 800; color: #92400e; padding: 0 2px; line-height: 1; }
 
-    /* Stage 1 Primary Call-to-Action Floating */
-    .stage-cta {
-      position: absolute; right: 12px; bottom: 16px; z-index: 19;
-      display: flex; gap: 6px;
-    }
-    .btn-primary {
-      background: var(--brand); color: #fff; font-weight: 800; font-size: 13px;
-      padding: 10px 16px; border-radius: 12px;
-      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.34);
-      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s ease;
-    }
-    .btn-primary:hover { background: var(--brand-dark); transform: translateY(-1px); }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.94); color: var(--ink); font-weight: 700; font-size: 12px;
-      padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line);
-      box-shadow: 0 4px 12px rgba(19, 32, 48, 0.1);
-      display: inline-flex; align-items: center; gap: 5px;
-    }
+    .stage-cta { position: absolute; right: 12px; bottom: 16px; z-index: 19; display: flex; gap: 6px; }
+    .stage-cta .btn-primary { padding: 10px 16px; font-size: 13px; }
+    .stage-cta .btn-secondary { padding: 9px 12px; font-size: 12px; }
 
-    /* WebGL Error Toast */
     .toast {
       position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       z-index: 25; background: rgba(19, 32, 48, 0.92); color: #fff;
@@ -254,30 +528,15 @@
     }
     .toast.show { display: block; }
 
-    /* Right / Bottom Info Sheet */
     .sheet {
-      position: relative; z-index: 24;
-      width: 350px; flex-shrink: 0;
+      position: relative; z-index: 24; width: 350px; flex-shrink: 0;
       background: var(--surface); border-left: 1px solid var(--line);
       display: flex; flex-direction: column; overflow: hidden;
       box-shadow: -6px 0 24px rgba(19, 32, 48, 0.06);
     }
     .sheet-handle { display: none; }
-    .sheet-scroll {
-      flex: 1; overflow-y: auto; padding: 14px 16px 18px;
-      display: flex; flex-direction: column; gap: 12px;
-    }
+    .sheet-scroll { flex: 1; overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 12px; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .badge {
-      font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
-      text-transform: uppercase; letter-spacing: 0.3px;
-    }
-    .badge-available { background: var(--brand-soft); color: var(--brand-dark); }
-    .badge-occupied { background: var(--occupied-soft); color: var(--occupied); }
-    .badge-facility { background: var(--gym-soft); color: var(--gym); }
-    .badge-rating { background: #fef9c3; color: #854d0e; }
-    .badge-sample { background: #fff7ed; color: #c2410c; border: 1px dashed #fdba74; }
-
     .sheet-title { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
     .sheet-addr { margin: 0; font-size: 12px; color: var(--ink-muted); }
     .price-box {
@@ -287,16 +546,10 @@
     }
     .price-main { font-size: 19px; font-weight: 800; color: var(--brand-dark); }
     .price-unit { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
-    .meta-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    }
-    .meta-item {
-      background: var(--surface-soft); border: 1px solid var(--line);
-      border-radius: 10px; padding: 8px 10px;
-    }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .meta-item { background: var(--surface-soft); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
     .meta-label { font-size: 10px; color: var(--ink-muted); text-transform: uppercase; font-weight: 700; }
     .meta-val { font-size: 12.5px; font-weight: 700; margin-top: 2px; }
-
     .amenity-list { display: flex; flex-wrap: wrap; gap: 5px; }
     .amenity {
       font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 8px;
@@ -313,7 +566,6 @@
     .room-row-title { font-weight: 800; font-size: 12.5px; }
     .room-row-sub { font-size: 11px; color: var(--ink-muted); }
     .room-row-price { font-weight: 800; font-size: 12px; color: var(--brand-dark); white-space: nowrap; }
-
     .link-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .ext-link {
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -322,48 +574,39 @@
       background: #fff; transition: 0.12s ease;
     }
     .ext-link:hover { background: var(--surface-soft); border-color: var(--ink-muted); }
-
-    .sheet-footer {
-      border-top: 1px solid var(--line); padding: 10px 14px;
-      background: #fff; display: flex; flex-direction: column; gap: 8px;
-    }
-    .btn-wa {
-      width: 100%; background: var(--wa); color: #fff; text-decoration: none;
-      font-weight: 800; font-size: 13px; padding: 11px 14px; border-radius: 12px;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25); transition: 0.15s ease;
-    }
-    .btn-wa:hover { background: var(--wa-dark); }
+    .sheet-footer { border-top: 1px solid var(--line); padding: 10px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
     .nav-pair { display: flex; gap: 8px; }
     .nav-pair button {
       flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 700;
       background: var(--surface-soft); border: 1px solid var(--line);
     }
     .nav-pair button:hover { background: #e8edf2; }
-
-    .legend {
-      display: flex; flex-wrap: wrap; gap: 10px; font-size: 10.5px; color: var(--ink-muted); font-weight: 600;
-    }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 10.5px; color: var(--ink-muted); font-weight: 600; }
     .legend span { display: inline-flex; align-items: center; gap: 4px; }
-
-    .section-title {
-      font-size: 11px; font-weight: 800; color: var(--ink-muted);
-      text-transform: uppercase; letter-spacing: 0.4px; margin: 2px 0 0;
-    }
+    .section-title { font-size: 11px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.4px; margin: 2px 0 0; }
     .info-note {
       font-size: 11px; color: #78350f; background: #fffbeb;
       border: 1px solid #fde68a; border-radius: 9px; padding: 7px 9px; line-height: 1.35;
     }
-
-    /* Orbit hint */
     .orbit-hint {
       position: absolute; top: 90px; right: 12px; z-index: 16;
       background: rgba(19, 32, 48, 0.68); color: #fff;
-      font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 999px;
-      pointer-events: none;
+      font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 999px; pointer-events: none;
     }
 
-    /* Mobile Bottom Sheet Layout */
+    /* Responsive Desktop Breakpoints */
+    @media (min-width: 760px) {
+      .land-links { display: flex; }
+      .hero { padding: 62px 24px 68px; }
+      .hero-inner { grid-template-columns: 1.15fr 0.85fr; gap: 40px; }
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+      .profile-grid { grid-template-columns: 1.1fr 0.9fr; }
+      .owner-wrap { grid-template-columns: 320px 1fr; }
+      .branches-grid { grid-template-columns: repeat(2, 1fr); }
+      .land-section { padding: 52px 24px; }
+    }
+
+    /* Mobile Explorer Bottom Sheet */
     @media (max-width: 859px) {
       .workspace { flex-direction: column; }
       .viewport { height: 100%; width: 100%; }
@@ -373,18 +616,11 @@
         border-left: none; border-top: 1px solid var(--line);
         border-radius: 18px 18px 0 0;
         box-shadow: 0 -10px 30px rgba(19, 32, 48, 0.16);
-        transition: transform 0.25s ease, height 0.25s ease;
+        transition: height 0.25s ease;
       }
-      .sheet.collapsed {
-        height: 104px;
-      }
-      .sheet-handle {
-        display: flex; align-items: center; justify-content: center;
-        padding: 7px 0 2px; cursor: pointer; flex-shrink: 0;
-      }
-      .sheet-handle span {
-        width: 40px; height: 4px; border-radius: 99px; background: #cbd5e1;
-      }
+      .sheet.collapsed { height: 104px; }
+      .sheet-handle { display: flex; align-items: center; justify-content: center; padding: 7px 0 2px; cursor: pointer; flex-shrink: 0; }
+      .sheet-handle span { width: 40px; height: 4px; border-radius: 99px; background: #cbd5e1; }
       .hud-controls { bottom: 118px; }
       .stage-cta { bottom: 118px; right: 10px; }
       .orbit-hint { display: none; }
@@ -395,22 +631,183 @@
       .sample-banner { top: 56px; }
       #plan2d { padding: 94px 18px 90px; }
     }
-    @media (max-width: 440px) {
+    @media (max-width: 480px) {
       .brand-sub { display: none; }
       .step-btn { padding: 5px 8px; font-size: 10.5px; }
-      .btn-primary { padding: 9px 12px; font-size: 12px; }
+      .stage-cta .btn-primary { padding: 9px 12px; font-size: 12px; }
+      .tl-item { grid-template-columns: 1fr; gap: 6px; }
+      .tl-year { display: inline-block; width: fit-content; }
     }
   </style>
 </head>
-<body>
-<div id="app">
-  <!-- TOP HEADER -->
+<body class="mode-landing">
+
+<!-- =========================================================================
+     VIEW 1: WELCOME / GREETING -> KOST PROFILE -> OWNER & TENURE -> 3D CTA
+     ========================================================================= -->
+<div id="landingView">
+  <!-- Sticky Top Navigation -->
+  <nav class="land-nav" aria-label="Main navigation">
+    <div class="land-nav-inner">
+      <a class="brand" href="#top" id="navBrandLink">
+        <div class="brand-badge">E3Z</div>
+        <div class="brand-text">
+          <div class="brand-title">E3Z Kost Tebet</div>
+          <div class="brand-sub">Tebet Barat, Jakarta Selatan</div>
+        </div>
+      </a>
+      <div class="land-links">
+        <a href="#profileSection">Profile</a>
+        <a href="#ownerSection">Owner &amp; Story</a>
+        <a href="#branchesSection">2 Locations</a>
+      </div>
+      <button class="btn-primary nav-cta" id="btnNavExplore" type="button">Explore 3D →</button>
+    </div>
+  </nav>
+
+  <!-- Editable Draft Reminder Strip (set DATA.showDraftBanner = false when finalized) -->
+  <div class="draft-strip" id="draftStrip">
+    <span>Draft preview: confirm <b>founding year</b>, <b>owner bio</b>, and <b>room prices/availability</b> inside <code>DATA</code> in <code>index.html</code> (set <code>showDraftBanner: false</code> when done).</span>
+    <button id="btnCloseDraftStrip" type="button" aria-label="Dismiss notice">×</button>
+  </div>
+
+  <!-- 1. GREETING HERO -->
+  <header class="hero" id="top">
+    <div class="hero-inner">
+      <div>
+        <div class="greeting-pill">
+          <span class="greeting-dot"></span>
+          <span id="greetingText">Welcome · Selamat Datang</span>
+        </div>
+        <h1 id="heroHeadline">Welcome to E3Z Kost Tebet</h1>
+        <p class="hero-lead" id="heroLead"></p>
+        <div class="hero-actions">
+          <button class="btn-primary" id="btnHeroExplore" type="button">Explore in 3D →</button>
+          <a class="btn-secondary" href="#profileSection">See Profile &amp; Owner ↓</a>
+        </div>
+      </div>
+
+      <!-- Lightweight SVG Isometric Kost Preview Card (instant zero-network render) -->
+      <div class="hero-card">
+        <div class="hero-visual">
+          <span class="hero-visual-tag">3D · 2D Lite Ready</span>
+          <svg viewBox="0 0 360 190" role="img" aria-label="Isometric illustration of E3Z Kost Tebet building">
+            <!-- Ground & lane -->
+            <ellipse cx="180" cy="158" rx="145" ry="20" fill="#b9c8c0" opacity="0.65" />
+            <!-- Left building block -->
+            <polygon points="88,128 180,162 180,82 88,52" fill="#f4f1ea" stroke="#334155" stroke-width="1.5" />
+            <!-- Right building block -->
+            <polygon points="180,162 272,128 272,52 180,82" fill="#dce3e9" stroke="#334155" stroke-width="1.5" />
+            <!-- Roof -->
+            <polygon points="82,52 180,22 278,52 180,84" fill="#334155" />
+            <polygon points="94,52 180,26 266,52 180,78" fill="#0f766e" opacity="0.92" />
+            <!-- Orange water tank -->
+            <rect x="218" y="24" width="22" height="20" rx="4" fill="#f97316" stroke="#c2410c" stroke-width="1" />
+            <ellipse cx="229" cy="24" rx="11" ry="4" fill="#fb923c" />
+            <!-- Balcony & canopy -->
+            <polygon points="116,102 180,126 180,118 116,94" fill="#1e293b" />
+            <!-- Windows F2 left -->
+            <polygon points="104,70 132,80 132,96 104,86" fill="#93c5fd" stroke="#1e293b" stroke-width="1.2" />
+            <polygon points="142,83 170,93 170,109 142,99" fill="#93c5fd" stroke="#1e293b" stroke-width="1.2" />
+            <!-- Windows / Gym glass F1 left -->
+            <polygon points="102,110 150,128 150,149 102,131" fill="#fde68a" stroke="#b45309" stroke-width="1.5" />
+            <polygon points="156,130 172,136 172,158 156,152" fill="#9c6f44" stroke="#334155" stroke-width="1.2" />
+            <!-- Windows right -->
+            <polygon points="194,91 220,82 220,98 194,107" fill="#93c5fd" stroke="#1e293b" stroke-width="1.2" />
+            <polygon points="232,78 256,69 256,85 232,94" fill="#93c5fd" stroke="#1e293b" stroke-width="1.2" />
+            <polygon points="196,132 226,121 226,139 196,150" fill="#93c5fd" stroke="#1e293b" stroke-width="1.2" />
+            <!-- Sign badge -->
+            <polygon points="192,112 226,100 226,112 192,124" fill="#0f766e" />
+            <text x="209" y="114" fill="#fff" font-size="8.5" font-weight="800" text-anchor="middle" transform="rotate(-19 209 114)">E3Z</text>
+            <!-- Trees -->
+            <rect x="58" y="122" width="5" height="20" fill="#6b4f35" />
+            <circle cx="60.5" cy="112" r="14" fill="#4d7c4f" />
+            <rect x="294" y="116" width="5" height="22" fill="#6b4f35" />
+            <circle cx="296.5" cy="106" r="16" fill="#4d7c4f" />
+          </svg>
+        </div>
+        <div class="hero-mini-stats" id="heroMiniStats"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. KOST PROFILE -->
+  <section class="land-section" id="profileSection">
+    <div class="section-eyebrow">Kost Profile</div>
+    <h2 class="section-heading">Comfortable Men's Boarding Houses in Tebet Barat</h2>
+    <p class="section-sub" id="profileDesc"></p>
+
+    <div class="stats-grid" id="profileStatsGrid"></div>
+
+    <div class="profile-grid">
+      <div class="card">
+        <h3>Key Facilities &amp; Environment</h3>
+        <div class="pill-list" id="profileFacilities"></div>
+        <h3 style="margin-top:18px;">House Rules</h3>
+        <div class="pill-list" id="profileRules"></div>
+      </div>
+      <div class="card">
+        <h3>Nearby Landmarks (Tebet Barat)</h3>
+        <ul class="landmark-list" id="profileLandmarks"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. OWNER PROFILE & HOW LONG OPERATING -->
+  <section class="land-section" id="ownerSection" style="padding-top:10px;">
+    <div class="section-eyebrow">Owner &amp; Story</div>
+    <h2 class="section-heading">Meet the Owner &amp; Our Journey in Tebet</h2>
+    <p class="section-sub">Before exploring the 3D buildings, get to know who manages E3Z Kost Tebet and how long we have welcomed residents in the neighborhood.</p>
+
+    <div class="owner-wrap" id="ownerCard"></div>
+  </section>
+
+  <!-- 4. BRANCHES & LAUNCH 3D EXPLORER -->
+  <section class="land-section" id="branchesSection" style="padding-top:10px;">
+    <div class="section-eyebrow">Choose a Building</div>
+    <h2 class="section-heading">Our Two Locations in Tebet Barat</h2>
+    <p class="section-sub">Pick either property below to inspect its exterior, peek inside every floor, and check rooms in lightweight 3D (or fast 2D blueprint mode).</p>
+
+    <div class="branches-grid" id="branchesGrid"></div>
+  </section>
+
+  <!-- BOTTOM EXPLORE 3D CALL-TO-ACTION -->
+  <section class="land-section" style="padding-top:6px;">
+    <div class="explore-banner">
+      <h2>Ready to Walk Through the Kost in 3D?</h2>
+      <p>Start outside the building, step inside to view Floor 1 &amp; Floor 2 cutaways, and tap any room (or the Private Fitness Studio) for details and direct WhatsApp booking.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" id="btnBottomExplore3D" type="button">Explore Kost in 3D →</button>
+        <button class="btn-secondary" id="btnBottomExplore2D" type="button">Open Fast 2D Floor Plan</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="land-footer">
+    <div class="land-footer-inner">
+      <div id="footerCopy">© E3Z Kost Tebet · Tebet Barat, Jakarta Selatan</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        <a id="footerIG" href="#" target="_blank" rel="noopener">Instagram</a>
+        <a id="footerWA" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="#top">Back to Top ↑</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- =========================================================================
+     VIEW 2: INTERACTIVE 3D / 2D KOS EXPLORER (Lazy-initialized on button click)
+     ========================================================================= -->
+<div id="explorerView">
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-badge">E3Z</div>
-      <div class="brand-text">
-        <div class="brand-title">E3Z Kost Tebet</div>
-        <div class="brand-sub">Tebet Barat, Jakarta Selatan · 3D Room Explorer</div>
+    <div class="topbar-left">
+      <button class="btn-home" id="btnBackHome" type="button" title="Back to Welcome & Owner Profile">← Profile</button>
+      <div class="brand">
+        <div class="brand-badge">E3Z</div>
+        <div class="brand-text">
+          <div class="brand-title">E3Z Kost Tebet</div>
+          <div class="brand-sub">3D Room Explorer</div>
+        </div>
       </div>
     </div>
     <div class="top-actions">
@@ -426,17 +823,14 @@
   </header>
 
   <main class="workspace">
-    <!-- INTERACTIVE VIEWPORT -->
     <section class="viewport" id="viewport">
       <canvas id="canvas3d" aria-label="Interactive 3D Kos Building View"></canvas>
       <div id="labelsLayer"></div>
 
-      <!-- 2D SVG Fallback / Floor Plan -->
       <div id="plan2d" aria-label="Interactive 2D Floor Plan">
         <div class="plan-wrap" id="plan2dWrap"></div>
       </div>
 
-      <!-- Floating Property Switcher & 3-Stage Flow -->
       <div class="hud-top">
         <div class="hud-group">
           <div class="prop-tabs" role="tablist" aria-label="Select Kos Property">
@@ -453,7 +847,6 @@
         </div>
       </div>
 
-      <!-- Sample Data Notice -->
       <div class="sample-banner" id="sampleBanner">
         <span>Sample 3D layout, room prices &amp; availability — edit <b>DATA</b> inside <code>index.html</code> with partner's final numbers.</span>
         <button id="closeBannerBtn" type="button" aria-label="Dismiss notice">×</button>
@@ -461,7 +854,6 @@
 
       <div class="orbit-hint">Drag to rotate · Scroll/Pinch to zoom</div>
 
-      <!-- Floor Cutaway & Filter Controls -->
       <div class="hud-controls" id="hudControls">
         <div class="control-chip-row" id="floorControls">
           <button class="chip active" data-floor="all" type="button">All</button>
@@ -475,7 +867,6 @@
         </div>
       </div>
 
-      <!-- Context-sensitive Stage Action -->
       <div class="stage-cta">
         <button class="btn-secondary" id="btnBackStage" type="button" style="display:none;">← Back</button>
         <button class="btn-primary" id="btnMainCta" type="button">Enter Building →</button>
@@ -484,7 +875,6 @@
       <div class="toast" id="toastMsg"></div>
     </section>
 
-    <!-- DETAIL SIDE PANEL / MOBILE BOTTOM SHEET -->
     <aside class="sheet collapsed" id="sheet">
       <div class="sheet-handle" id="sheetHandle" title="Tap to expand or collapse"><span></span></div>
       <div class="sheet-scroll" id="sheetContent"></div>
@@ -500,61 +890,119 @@
 /* ============================================================================
  *  PARTNER CONFIGURATION — EDIT THIS SINGLE `DATA` OBJECT BEFORE PUBLISHING
  * ============================================================================
- *  Verified from Google Maps (Dec 2026):
- *   - Kos 1: Kost Putra E3Z 2.0 Tebet
- *     Jl. Tebet Barat Dalam I A No.2a, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 8 reviews)
- *   - Kos 2: E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet
- *     Jl. Tebet Bar. Dalam I i No.21, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 7 reviews)
- *     Phone / WhatsApp: 0895-2786-2779 | Hours: Mon-Tue, Sun 24h; Wed-Sat 09:00-17:00
- *   - Instagram: @kost_putra_e3z_tebet
- *
- *  NOTE on room specs / prices / floor plans:
- *   The 3D floor layouts, room numbers, sizes, availability, and prices below
- *   are EDITABLE SAMPLE TEMPLATE DATA (reference: public Mamikos "Kost E3z"
- *   listings showed Tipe A 2.5x2.5m at Rp1.100.000/mo & Tipe B 2x2.3m at
- *   Rp950.000/mo incl. electricity, WiFi, sitting toilet, bed, 24h access,
- *   fridge, washing area & motorbike parking). Please confirm each room's real
- *   specs & availability with the property owner before sharing publicly.
+ *  1) Set `showDraftBanner: false` once you replace all placeholder details.
+ *  2) Fill `profile.establishedYear` (e.g., 2020) and each branch's `openedYear`
+ *     so the website automatically calculates how many years the kost has been
+ *     operating every year! (Leave `null` if not confirmed yet.)
+ *  3) Confirm `owner.name` ("Annisa Nur" appeared on the public Mamikos
+ *     "Kost E3z" listing) and optionally paste a photo link into `owner.photoUrl`.
+ *  4) Verified Google Maps data (Dec 2026):
+ *     - Kos 1: Kost Putra E3Z 2.0 Tebet
+ *       Jl. Tebet Barat Dalam I A No.2a, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 8 reviews)
+ *     - Kos 2: E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet
+ *       Jl. Tebet Bar. Dalam I i No.21, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 7 reviews)
+ *       Phone / WhatsApp: 0895-2786-2779 | Hours: Mon-Tue, Sun 24h; Wed-Sat 09:00-17:00
+ *     - Instagram: @kost_putra_e3z_tebet
  * ========================================================================== */
 const DATA = {
+  showDraftBanner: true, // Change to false when real partner data is filled in
   brandName: "E3Z Kost Tebet",
   instagramUrl: "https://www.instagram.com/kost_putra_e3z_tebet/",
   instagramHandle: "@kost_putra_e3z_tebet",
   defaultWhatsApp: "6289527862779", // Indonesia format: 62 + number without leading 0
   defaultPhoneLabel: "0895-2786-2779",
 
+  /* Welcome / Greeting & Kost Profile */
+  profile: {
+    headline: "Welcome to E3Z Kost Tebet",
+    lead: "Quiet, flood-free men's boarding houses tucked inside a gated Tebet Barat complex right behind McD Tebet — with 24-hour security patrol, two nearby branches, and an interactive 3D walkthrough you can open on any phone.",
+    about: "E3Z Kost Tebet offers clean, well-maintained living spaces designed for students and young professionals working around Tebet, Kuningan, and South Jakarta. Located inside a calm residential complex with hourly security patrols, both branches keep daily commuting, dining, and essentials within walking distance.",
+    establishedYear: null, // Example: 2020 (number). Leave null until confirmed with owner!
+    establishedFallback: "Update year in DATA",
+    highlights: [
+      { text: "Flood-Free Area (Bebas Banjir)", primary: true },
+      { text: "24h Security + Hourly Patrol", primary: true },
+      { text: "Private Fitness Studio (Kos 2)", primary: true },
+      { text: "Quiet Residential Complex", primary: false },
+      { text: "High-Speed WiFi", primary: false },
+      { text: "Motor & Bicycle Parking", primary: false },
+      { text: "Shared Fridge & Laundry Area", primary: false },
+      { text: "Near Culinary Spots & McD Tebet", primary: false }
+    ],
+    rules: [
+      "Men's Kost (Kost Putra)",
+      "Students & Employees",
+      "Max 1 Person / Room",
+      "No Married Couples",
+      "No Pets Allowed",
+      "Opposite Gender Not Allowed in Rooms"
+    ],
+    landmarks: [
+      { name: "Universitas Sahid Jakarta", dist: "428 m" },
+      { name: "Bank Mandiri Area Jakarta Tebet Supomo", dist: "491 m" },
+      { name: "Gereja Santo Fransiskus Asisi Paroki Tebet", dist: "538 m" },
+      { name: "McD Tebet, Roti Romi & RSUD Tebet", dist: "Walkable" },
+      { name: "Mayapada Hospital Kuningan", dist: "2.3 km" }
+    ]
+  },
+
+  /* Owner & History / How Long Operating */
+  owner: {
+    name: "Annisa Nur", // Appears on public Mamikos "Kost E3z" listing — confirm with partner
+    role: "Owner & Host · E3Z Kost Tebet",
+    avatarInitials: "AN",
+    photoUrl: "", // Optional: paste direct image URL or local file like "owner.jpg"
+    nameConfirmed: false, // Set true once verified (hides subtle draft badge)
+    message: "Welcome! Whether you are moving to Jakarta for university or work, we built E3Z Kost Tebet to feel safe, quiet, and well cared for. Take a quick look around our 3D model below, then send us a WhatsApp message anytime to check open rooms or schedule a visit.",
+    milestones: [
+      {
+        year: null, // Example: 2020
+        fallbackLabel: "Founding Year",
+        title: "Started Serving Tebet Barat Residents",
+        desc: "Update this year inside DATA.owner.milestones to display how long E3Z Kost has been established."
+      },
+      {
+        year: null, // Example: 2023
+        fallbackLabel: "Kos 1 · E3Z 2.0",
+        title: "Kost Putra E3Z 2.0 Tebet (Jl. Tebet Barat Dalam I A)",
+        desc: "Set the year Kos 1 opened (5.0 / 5 rating across 8 Google reviews)."
+      },
+      {
+        year: null, // Example: 2024
+        fallbackLabel: "Kos 2 · Gym",
+        title: "E3Z Exclusive & Private Fitness Studio (Jl. Tebet Bar. Dalam I i)",
+        desc: "Set the year Kos 2 opened with an on-site private gym (5.0 / 5 across 7 Google reviews)."
+      }
+    ]
+  },
+
+  /* Property Data (Powers both the Profile cards and the 3D/2D Explorer!) */
   properties: {
     kos1: {
       id: "kos1",
       shortName: "Kos 1 · E3Z 2.0",
       name: "Kost Putra E3Z 2.0 Tebet",
-      tagline: "Stage 1: Exterior → Tap Enter Building to explore rooms inside",
+      tagline: "Quiet residential men's kost inside Tebet Barat complex",
+      openedYear: null, // Set e.g. 2022
       address: "Jl. Tebet Barat Dalam I A No.2a, RT.11/RW.3, Tebet Bar., Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
-      rating: "5.0 / 5 (8 Google reviews)",
-      hours: "Contact admin for viewing hours",
+      rating: "5.0 / 5 (8 reviews)",
+      reviewCount: 8,
+      hours: "Ask admin for viewing hours",
       phoneLabel: "0895-2786-2779 (confirm if separate admin)",
       whatsapp: "6289527862779",
       mapsUrl: "https://maps.app.goo.gl/nSF5WfTDJJ3u7sYa8",
       signText: "E3Z 2.0",
-      style: {
-        wall: 0xf4f1ea,
-        trim: 0x334155,
-        accent: 0x0f766e,
-        wood: 0x9c6f44,
-        roof: 0x3b4958
-      },
+      style: { wall: 0xf4f1ea, trim: 0x334155, accent: 0x0f766e, wood: 0x9c6f44, roof: 0x3b4958 },
       sharedFacilities: [
         "WiFi", "24h Access", "Motor & Bike Parking", "Shared Fridge",
         "Washing Area", "Quiet Complex", "24h Security Patrol"
       ],
       footprint: { w: 12, d: 10, floorH: 3.1 },
       rooms: [
-        // Floor 1 (x, z are local center coords inside 12 x 10 footprint)
         {
           id: "k1-101", code: "101", label: "Room 101", type: "Tipe A (Sample)",
           floor: 1, x: -3.8, z: -2.5, w: 3.6, d: 3.6,
           price: 1100000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
-          bedDir: "back",
           amenities: ["Electricity Included", "WiFi", "Single Bed", "Wardrobe", "Desk & Chair", "Sitting Toilet", "24h Access"],
           note: "Ground-floor room near front lounge. Easy access to motorbike parking."
         },
@@ -562,7 +1010,6 @@ const DATA = {
           id: "k1-102", code: "102", label: "Room 102", type: "Tipe B (Sample)",
           floor: 1, x: 0.2, z: -2.5, w: 3.4, d: 3.6,
           price: 950000, size: "2.0 × 2.3 m", status: "occupied", hasAC: false,
-          bedDir: "back",
           amenities: ["Electricity Included", "WiFi", "Single Bed", "Wardrobe", "Sitting Toilet", "24h Access"],
           note: "Compact inner ground-floor room (sample occupied status)."
         },
@@ -570,7 +1017,6 @@ const DATA = {
           id: "k1-103", code: "103", label: "Room 103", type: "Tipe A (Sample)",
           floor: 1, x: 4.0, z: -2.5, w: 3.4, d: 3.6,
           price: 1100000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
-          bedDir: "back",
           amenities: ["Electricity Included", "WiFi", "Single Bed", "Desk & Chair", "Fan / Ventilation", "Sitting Toilet"],
           note: "Quiet rear corner room on Floor 1 near laundry zone."
         },
@@ -581,12 +1027,10 @@ const DATA = {
           amenities: ["Shared Fridge", "Washing Machine", "Drying Area", "Motor Parking Outside"],
           note: "Common area connecting carport entrance to the ground rooms and stairs."
         },
-        // Floor 2
         {
           id: "k1-201", code: "201", label: "Room 201", type: "Tipe A+ AC (Sample)",
           floor: 2, x: -3.8, z: -2.5, w: 3.6, d: 3.6,
           price: 1650000, size: "3.0 × 2.8 m", status: "available", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Private Bathroom", "Window"],
           note: "Bright upstairs corner room with good airflow and window view."
         },
@@ -594,7 +1038,6 @@ const DATA = {
           id: "k1-202", code: "202", label: "Room 202", type: "Tipe A (Sample)",
           floor: 2, x: 0.2, z: -2.5, w: 3.4, d: 3.6,
           price: 1150000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
-          bedDir: "back",
           amenities: ["Electricity Included", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Sitting Toilet"],
           note: "Upstairs standard room away from street noise."
         },
@@ -602,7 +1045,6 @@ const DATA = {
           id: "k1-203", code: "203", label: "Room 203", type: "Tipe A+ AC (Sample)",
           floor: 2, x: 4.0, z: -2.5, w: 3.4, d: 3.6,
           price: 1650000, size: "3.0 × 2.8 m", status: "occupied", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Private Bathroom"],
           note: "Rear upstairs AC room (sample occupied status)."
         },
@@ -610,7 +1052,6 @@ const DATA = {
           id: "k1-204", code: "204", label: "Room 204", type: "Balcony Front (Sample)",
           floor: 2, x: -3.6, z: 2.3, w: 3.8, d: 3.4,
           price: 1850000, size: "3.2 × 3.0 m", status: "available", hasAC: true,
-          bedDir: "front",
           amenities: ["AC", "Balcony Access", "WiFi", "Queen/Single Bed", "Desk", "Private Bathroom"],
           note: "Front-facing room beside the upstairs balcony terrace."
         }
@@ -621,40 +1062,34 @@ const DATA = {
       id: "kos2",
       shortName: "Kos 2 · Exclusive + Gym",
       name: "E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet",
-      tagline: "Includes Private Fitness Studio on Floor 1 — tap GYM or rooms to inspect",
+      tagline: "Exclusive AC rooms with a Private Fitness Studio right on Floor 1",
+      openedYear: null, // Set e.g. 2024
       address: "Jl. Tebet Bar. Dalam I i No.21, RT.12/RW.3, Tebet Bar., Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
-      rating: "5.0 / 5 (7 Google reviews)",
-      hours: "Mon–Tue, Sun: 24 Hours · Wed–Sat: 09:00–17:00",
+      rating: "5.0 / 5 (7 reviews)",
+      reviewCount: 7,
+      hours: "Mon–Tue, Sun: 24h · Wed–Sat: 09:00–17:00",
       phoneLabel: "0895-2786-2779",
       whatsapp: "6289527862779",
       mapsUrl: "https://maps.app.goo.gl/mnS5cpq4WJcoBCfV8",
       signText: "E3Z GYM",
-      style: {
-        wall: 0xe6e8ec,
-        trim: 0x1e293b,
-        accent: 0xb45309,
-        wood: 0x7c4d2b,
-        roof: 0x1f2937
-      },
+      style: { wall: 0xe6e8ec, trim: 0x1e293b, accent: 0xb45309, wood: 0x7c4d2b, roof: 0x1f2937 },
       sharedFacilities: [
         "Private Fitness Studio", "WiFi", "24h Access (Sun–Tue)",
         "Motor Parking", "Shared Lounge", "WhatsApp Admin"
       ],
       footprint: { w: 12.6, d: 10.4, floorH: 3.2 },
       rooms: [
-        // Floor 1 — Features Private Fitness Studio!
         {
           id: "k2-gym", code: "GYM", label: "Private Fitness Studio", type: "Exclusive Facility",
           floor: 1, x: -2.4, z: 2.1, w: 6.6, d: 4.2,
           price: 0, size: "6.6 × 4.2 m (est.)", status: "facility", hasAC: true, isGym: true,
           amenities: ["Rubber Gym Flooring", "Squat Rack & Barbell", "Dumbbell Rack", "Adjustable Bench", "Treadmill", "AC", "Glass Front"],
-          note: "Highlighted feature from the Google Maps listing name: Private Fitness Studio right on Floor 1. Replace exact gear & hours in DATA."
+          note: "Highlighted feature from the Google Maps listing: Private Fitness Studio right on Floor 1. Replace exact gear & hours in DATA."
         },
         {
           id: "k2-101", code: "101", label: "Room 101", type: "Exclusive (Sample)",
           floor: 1, x: -3.2, z: -2.6, w: 4.8, d: 3.8,
           price: 2200000, size: "3.2 × 3.2 m", status: "available", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Private Bathroom", "Work Desk", "Wardrobe", "Smart TV Ready", "Gym Access"],
           note: "Exclusive ground-floor room directly behind the Private Fitness Studio."
         },
@@ -662,16 +1097,13 @@ const DATA = {
           id: "k2-102", code: "102", label: "Room 102", type: "Exclusive (Sample)",
           floor: 1, x: 2.7, z: -2.6, w: 4.8, d: 3.8,
           price: 2200000, size: "3.2 × 3.2 m", status: "occupied", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Private Bathroom", "Work Desk", "Wardrobe", "Gym Access"],
           note: "Ground-floor rear room (sample occupied status)."
         },
-        // Floor 2
         {
           id: "k2-201", code: "201", label: "Room 201", type: "Exclusive Front (Sample)",
           floor: 2, x: -3.4, z: 2.1, w: 4.4, d: 3.9,
           price: 2500000, size: "3.5 × 3.2 m", status: "available", hasAC: true,
-          bedDir: "front",
           amenities: ["AC", "Balcony Access", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
           note: "Front balcony suite with natural daylight and easy stairs access."
         },
@@ -679,7 +1111,6 @@ const DATA = {
           id: "k2-202", code: "202", label: "Room 202", type: "Exclusive Deluxe (Sample)",
           floor: 2, x: 2.5, z: 2.1, w: 4.4, d: 3.9,
           price: 2400000, size: "3.4 × 3.2 m", status: "available", hasAC: true,
-          bedDir: "front",
           amenities: ["AC", "Large Window", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
           note: "Front-right upstairs suite overlooking the entrance terrace."
         },
@@ -687,7 +1118,6 @@ const DATA = {
           id: "k2-203", code: "203", label: "Room 203", type: "Exclusive Quiet (Sample)",
           floor: 2, x: -3.4, z: -2.6, w: 4.4, d: 3.8,
           price: 2300000, size: "3.2 × 3.0 m", status: "occupied", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
           note: "Quiet rear suite ideal for remote work (sample occupied status)."
         },
@@ -695,7 +1125,6 @@ const DATA = {
           id: "k2-204", code: "204", label: "Room 204", type: "Exclusive Corner (Sample)",
           floor: 2, x: 2.5, z: -2.6, w: 4.4, d: 3.8,
           price: 2350000, size: "3.3 × 3.0 m", status: "available", hasAC: true,
-          bedDir: "back",
           amenities: ["AC", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
           note: "Corner upstairs room with cross-ventilation and ample desk space."
         }
@@ -708,6 +1137,8 @@ const DATA = {
  *  APP STATE
  * ========================================================================== */
 const state = {
+  view: "landing",        // "landing" | "explorer"
+  explorerReady: false,   // lazy-init Three.js only when user clicks Explore!
   propId: "kos1",
   stage: "building",      // "building" | "inside" | "room"
   floor: "all",           // "all" | "1" | "2"
@@ -726,6 +1157,26 @@ const $ = (id) => document.getElementById(id);
 const fmtIDR = (n) => n ? "Rp " + Number(n).toLocaleString("id-ID") : "Shared Facility";
 const getProp = () => DATA.properties[state.propId];
 const getRoom = (id) => getProp().rooms.find(r => r.id === id) || null;
+const currentYear = () => new Date().getFullYear();
+
+function formatTenure(year, fallbackText) {
+  if (!year || isNaN(year)) {
+    return { main: fallbackText || "Set year", sub: "Edit in DATA inside index.html", isSet: false };
+  }
+  const diff = currentYear() - Number(year);
+  if (diff <= 0) return { main: `Since ${year}`, sub: "Opened this year", isSet: true };
+  if (diff === 1) return { main: `1 Year`, sub: `Operating since ${year}`, isSet: true };
+  return { main: `${diff}+ Years`, sub: `Operating since ${year}`, isSet: true };
+}
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 11) return "Good Morning · Selamat Pagi";
+  if (h >= 11 && h < 15) return "Good Afternoon · Selamat Siang";
+  if (h >= 15 && h < 18) return "Good Afternoon · Selamat Sore";
+  return "Good Evening · Selamat Malam";
+}
+
 const getRoomsFiltered = () => {
   const p = getProp();
   return p.rooms.filter(r => {
@@ -734,15 +1185,19 @@ const getRoomsFiltered = () => {
     return true;
   });
 };
+
 const waLink = (prop, room) => {
-  const num = prop.whatsapp || DATA.defaultWhatsApp;
+  const num = (prop && prop.whatsapp) || DATA.defaultWhatsApp;
   const text = room && room.status !== "facility"
     ? `Halo admin ${prop.name}, saya tertarik tanya ketersediaan ${room.label} (${room.type}, estimasi ${fmtIDR(room.price)}/bln) dari website 3D Kos.`
     : room && room.isGym
       ? `Halo admin ${prop.name}, saya ingin tanya fasilitas Private Fitness Studio & kamar yang tersedia.`
-      : `Halo admin ${prop.name}, saya ingin tanya info kamar kosong dan jadwal survei di Tebet Barat.`;
+      : prop
+        ? `Halo admin ${prop.name}, saya ingin tanya info kamar kosong dan jadwal survei di Tebet Barat.`
+        : `Halo admin ${DATA.brandName}, saya lihat profil kos di website & ingin tanya kamar kosong di Tebet Barat.`;
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 };
+
 const showToast = (msg, ms = 3200) => {
   const el = $("toastMsg");
   el.textContent = msg;
@@ -752,18 +1207,285 @@ const showToast = (msg, ms = 3200) => {
 };
 
 /* ============================================================================
+ *  RENDER VIEW 1: LANDING / GREETING / PROFILE / OWNER / BRANCHES
+ * ========================================================================== */
+function renderLanding() {
+  const prof = DATA.profile;
+  const owner = DATA.owner;
+  const props = Object.values(DATA.properties);
+  const totalReviews = props.reduce((s, p) => s + (p.reviewCount || 0), 0);
+  const tenure = formatTenure(prof.establishedYear, prof.establishedFallback);
+
+  $("greetingText").textContent = getTimeGreeting();
+  $("heroHeadline").textContent = prof.headline;
+  $("heroLead").textContent = prof.lead;
+  $("profileDesc").textContent = prof.about;
+
+  if (DATA.showDraftBanner) {
+    $("draftStrip").classList.add("show");
+    $("sampleBanner").classList.add("show");
+  }
+
+  // Hero mini stats
+  $("heroMiniStats").innerHTML = `
+    <div class="hero-mini-stat">
+      <strong>5.0 ★</strong>
+      <span>${totalReviews} Reviews</span>
+    </div>
+    <div class="hero-mini-stat">
+      <strong>${props.length} Kos</strong>
+      <span>Tebet Barat</span>
+    </div>
+    <div class="hero-mini-stat">
+      <strong>${tenure.isSet ? tenure.main : "Est. ?"}</strong>
+      <span>${tenure.isSet ? "Since " + prof.establishedYear : "Set in DATA"}</span>
+    </div>
+  `;
+
+  // Profile stats grid
+  $("profileStatsGrid").innerHTML = `
+    <div class="stat-card">
+      <div class="stat-val accent">${tenure.isSet ? tenure.main : "Set Year"}</div>
+      <div class="stat-label">${tenure.isSet ? `Operating Since ${prof.establishedYear}` : "Years in Tebet Barat"}</div>
+      ${tenure.isSet ? "" : `<div class="stat-hint">Edit <code>establishedYear</code> in DATA</div>`}
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">5.0 / 5 ★</div>
+      <div class="stat-label">${totalReviews} Verified Google Reviews</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">${props.length} Branches</div>
+      <div class="stat-label">Both in Tebet Barat, Jaksel</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">Private Gym</div>
+      <div class="stat-label">On-site at Kos 2 (Floor 1)</div>
+    </div>
+  `;
+
+  // Highlights, rules & landmarks
+  $("profileFacilities").innerHTML = prof.highlights
+    .map(h => `<span class="pill ${h.primary ? "highlight" : ""}">${h.text}</span>`).join("");
+  $("profileRules").innerHTML = prof.rules
+    .map(r => `<span class="pill rule">${r}</span>`).join("");
+  $("profileLandmarks").innerHTML = prof.landmarks
+    .map(l => `<li><span>${l.name}</span><span class="landmark-dist">${l.dist}</span></li>`).join("");
+
+  // Owner & Tenure Card
+  const avatarContent = owner.photoUrl
+    ? `<img src="${owner.photoUrl}" alt="${owner.name}" loading="lazy" />`
+    : owner.avatarInitials;
+  const ownerBadge = owner.nameConfirmed
+    ? ""
+    : `<span class="badge badge-sample" style="margin-top:4px;">Confirm owner name in DATA</span>`;
+  const timelineHtml = owner.milestones.map(m => {
+    const label = m.year ? `${m.year} · ${formatTenure(m.year).main}` : m.fallbackLabel;
+    return `
+      <div class="tl-item">
+        <div class="tl-year">${label}</div>
+        <div>
+          <div class="tl-title">${m.title}</div>
+          <div class="tl-desc">${m.desc}</div>
+        </div>
+      </div>`;
+  }).join("");
+
+  $("ownerCard").innerHTML = `
+    <div class="owner-left">
+      <div class="owner-avatar">${avatarContent}</div>
+      <div>
+        <h3 class="owner-name">${owner.name}</h3>
+        <div class="owner-role">${owner.role}</div>
+        ${ownerBadge}
+      </div>
+      <div class="owner-since-box">
+        <div class="owner-since-label">Serving Tebet Barat</div>
+        <div class="owner-since-val">${tenure.isSet ? `Since ${prof.establishedYear} (${tenure.main})` : "Since — Add Founding Year"}</div>
+        <div class="owner-since-sub">${tenure.isSet ? "Auto-updates every year from your browser date." : "Open index.html and set profile.establishedYear (e.g. 2020)."}</div>
+      </div>
+    </div>
+    <div class="owner-right">
+      <blockquote class="owner-quote">"${owner.message}"</blockquote>
+      <div class="section-title">Property Journey &amp; Timeline</div>
+      <div class="timeline">${timelineHtml}</div>
+      <div class="owner-actions">
+        <button class="btn-primary" id="btnOwnerExplore" type="button">Explore Our Kost in 3D →</button>
+        <a class="btn-secondary" href="${waLink(null, null)}" target="_blank" rel="noopener">WhatsApp ${DATA.defaultPhoneLabel}</a>
+        <a class="btn-secondary" href="${DATA.instagramUrl}" target="_blank" rel="noopener">Instagram ${DATA.instagramHandle}</a>
+      </div>
+    </div>
+  `;
+  $("btnOwnerExplore").addEventListener("click", () => openExplorer("kos1", "3d"));
+
+  // Branch Cards
+  $("branchesGrid").innerHTML = props.map(p => {
+    const avail = p.rooms.filter(r => r.status === "available").length;
+    const totalRent = p.rooms.filter(r => r.status !== "facility").length;
+    const prices = p.rooms.filter(r => r.price > 0).map(r => r.price);
+    const minPrice = prices.length ? Math.min(...prices) : 0;
+    const branchTenure = p.openedYear
+      ? `Since ${p.openedYear} (${formatTenure(p.openedYear).main})`
+      : "Add openedYear in DATA";
+
+    return `
+      <article class="branch-card">
+        <div class="branch-top">
+          <span class="badge badge-rating">★ ${p.rating}</span>
+          <span class="badge badge-available">${avail} / ${totalRent} Available (Sample)</span>
+        </div>
+        <div>
+          <h3 class="branch-name">${p.name}</h3>
+          <p class="branch-addr">${p.address}</p>
+        </div>
+        <p style="margin:0;font-size:13px;color:#334155;">${p.tagline}</p>
+        <div class="branch-meta">
+          <div class="branch-meta-box">
+            <span>Est. From (Sample)</span>
+            <strong>${fmtIDR(minPrice)} / mo</strong>
+          </div>
+          <div class="branch-meta-box">
+            <span>Operating</span>
+            <strong>${branchTenure}</strong>
+          </div>
+          <div class="branch-meta-box">
+            <span>Viewing Hours</span>
+            <strong>${p.hours}</strong>
+          </div>
+          <div class="branch-meta-box">
+            <span>WhatsApp</span>
+            <strong>${p.phoneLabel.split(" ")[0]}</strong>
+          </div>
+        </div>
+        <div class="branch-actions">
+          <button class="btn-primary js-open-branch" data-prop="${p.id}" data-mode="3d" type="button">Explore ${p.id === "kos1" ? "Kos 1" : "Kos 2"} in 3D →</button>
+          <a class="btn-secondary" href="${p.mapsUrl}" target="_blank" rel="noopener">Maps</a>
+        </div>
+      </article>`;
+  }).join("");
+
+  document.querySelectorAll(".js-open-branch").forEach(btn => {
+    btn.addEventListener("click", () => openExplorer(btn.dataset.prop, btn.dataset.mode));
+  });
+
+  // Footer links
+  $("footerCopy").textContent = `© ${currentYear()} ${DATA.brandName} · Tebet Barat, Jakarta Selatan`;
+  $("footerIG").href = DATA.instagramUrl;
+  $("footerWA").href = waLink(null, null);
+}
+
+/* ============================================================================
+ *  SWITCH BETWEEN VIEW 1 (PROFILE) AND VIEW 2 (3D EXPLORER)
+ * ========================================================================== */
+function openExplorer(propId = "kos1", desiredMode = "3d") {
+  stopWalkTour();
+  state.view = "explorer";
+  state.propId = propId;
+  state.stage = "building";
+  state.floor = "all";
+  state.selectedRoomId = null;
+  state.sheetCollapsed = true;
+
+  document.body.classList.remove("mode-landing");
+  document.body.classList.add("mode-explorer");
+
+  // Wait one frame so #viewport has non-zero width & height!
+  requestAnimationFrame(() => {
+    if (!state.explorerReady || (desiredMode === "3d" && !state.webglOk)) {
+      tryBootThree(desiredMode);
+    } else {
+      if (desiredMode === "3d" && state.webglOk) {
+        state.mode = "3d";
+      } else if (desiredMode === "2d") {
+        state.mode = "2d";
+      }
+      if (state.webglOk) {
+        handleResize();
+        buildPropertyScene();
+      }
+      render2DPlan();
+      renderSheet();
+      updateControlsUI();
+    }
+  });
+}
+
+function tryBootThree(desiredMode) {
+  if (desiredMode === "2d") {
+    state.mode = "2d";
+    state.explorerReady = true;
+    render2DPlan();
+    renderSheet();
+    updateControlsUI();
+    // Initialize WebGL silently if available when user later clicks 3D
+    return;
+  }
+
+  if (window.THREE) {
+    const ok = initThree();
+    state.explorerReady = true;
+    if (ok) {
+      state.mode = "3d";
+      buildPropertyScene();
+    } else {
+      state.mode = "2d";
+      showToast("Opened in fast 2D floor plan mode (WebGL unavailable on this device).");
+    }
+    render2DPlan();
+    renderSheet();
+    updateControlsUI();
+    return;
+  }
+
+  // Deferred Three.js script still downloading on slow mobile connection -> show 2D immediately and upgrade cleanly
+  state.mode = "2d";
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+  showToast("Loading lightweight 3D engine… showing 2D blueprint meanwhile.", 2800);
+
+  let tries = 0;
+  const poll = setInterval(() => {
+    tries++;
+    if (window.THREE) {
+      clearInterval(poll);
+      if (!state.explorerReady) {
+        const ok = initThree();
+        state.explorerReady = true;
+        if (ok && state.view === "explorer") {
+          state.mode = "3d";
+          buildPropertyScene();
+          updateControlsUI();
+          showToast("3D view ready!", 1600);
+        }
+      }
+    } else if (tries >= 20) {
+      clearInterval(poll);
+      state.explorerReady = true;
+      showToast("Could not reach 3D CDN — staying on fast 2D floor plan.");
+    }
+  }, 250);
+}
+
+function closeExplorer() {
+  stopWalkTour();
+  state.view = "landing";
+  document.body.classList.remove("mode-explorer");
+  document.body.classList.add("mode-landing");
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+/* ============================================================================
  *  THREE.JS ENGINE (Lightweight, Procedural, Render-On-Demand)
  * ========================================================================== */
 let scene, camera, renderer, rootGroup, raycaster, pointer;
 let buildingGroup, roofGroup, facadeGroup, floorGroups = { 1: null, 2: null };
-let roomMeshes = [];         // clickable hit meshes & highlight rims
-let labelAnchors = [];       // { room, pos: THREE.Vector3, el: HTMLElement }
+let roomMeshes = [];
+let labelAnchors = [];
 let textures = {};
 let animFrameId = null;
 let needsRender = true;
 let camTween = null;
 
-// Custom lightweight orbit camera state
 const orbit = {
   theta: 0.62, phi: 1.18, radius: 22,
   targetTheta: 0.62, targetPhi: 1.18, targetRadius: 22,
@@ -849,7 +1571,7 @@ function makeSignTexture(text, bg, fg) {
 
 function requestRender() {
   needsRender = true;
-  if (!animFrameId && state.webglOk) {
+  if (!animFrameId && state.webglOk && state.view === "explorer") {
     animFrameId = requestAnimationFrame(renderTick);
   }
 }
@@ -876,7 +1598,6 @@ function initThree() {
   raycaster = new THREE.Raycaster();
   pointer = new THREE.Vector2();
 
-  // Lightweight 2-light setup (no shadow maps = huge FPS win on low-end GPUs)
   const hemi = new THREE.HemisphereLight(0xffffff, 0x8ea392, 0.92);
   hemi.position.set(0, 20, 0);
   scene.add(hemi);
@@ -927,7 +1648,6 @@ function handleResize() {
   requestRender();
 }
 
-/* Helper mesh builders */
 function box(w, h, d, mat, x = 0, y = 0, z = 0, parent = null) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
@@ -952,7 +1672,6 @@ function disposeGroup(grp) {
   });
 }
 
-/* Build complete procedural 3D Kos building */
 function buildPropertyScene() {
   if (!state.webglOk) return;
   if (buildingGroup) {
@@ -983,22 +1702,20 @@ function buildPropertyScene() {
   const matTile = new THREE.MeshLambertMaterial({ map: textures.tile });
   const matGymFloor = new THREE.MeshLambertMaterial({ map: textures.gym });
 
-  // Ground, lawn, soft contact shadow, sidewalk, road
+  // Ground, lawn, contact shadow, carport, sidewalk, road
   box(38, 0.2, 34, matGrass, 0, -0.15, 1.5, buildingGroup);
   const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.14 });
   box(W + 2.4, 0.02, D + 4.4, shadowMat, 0.2, -0.02, 1.0, buildingGroup);
-  // Carport concrete apron
   box(W + 1.2, 0.06, 4.4, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), 0, 0.0, D / 2 + 2.1, buildingGroup);
-  // Sidewalk & Tebet lane
   box(36, 0.08, 1.4, matSidewalk, 0, 0.01, D / 2 + 4.9, buildingGroup);
   box(38, 0.04, 4.4, matRoad, 0, -0.03, D / 2 + 7.8, buildingGroup);
-  // Dashed lane mark
+
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
   for (let i = -14; i <= 14; i += 4.5) {
     box(2.0, 0.05, 0.18, lineMat, i, -0.01, D / 2 + 7.8, buildingGroup);
   }
 
-  // Stylized potted tropical trees flanking the building
+  // Stylized tropical trees
   const treeCoords = [[-W / 2 - 2.3, D / 2 - 0.5], [W / 2 + 2.2, D / 2 + 0.2], [-W / 2 - 2.0, -D / 2 + 1.2]];
   treeCoords.forEach(([tx, tz]) => {
     cyl(0.18, 0.24, 1.9, 6, new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), tx, 0.95, tz, buildingGroup);
@@ -1007,16 +1724,15 @@ function buildPropertyScene() {
     buildingGroup.add(leaf);
   });
 
-  // Low perimeter fence & gate (part of building ground)
+  // Perimeter fence & gate
   box(3.4, 1.2, 0.18, matWall, -W / 2 + 1.1, 0.6, D / 2 + 4.1, buildingGroup);
   box(3.4, 1.2, 0.18, matWall, W / 2 - 1.1, 0.6, D / 2 + 4.1, buildingGroup);
-  // Sliding gate slats
   for (let gx = -2.2; gx <= 2.2; gx += 0.42) {
     box(0.1, 1.15, 0.08, matTrim, gx, 0.6, D / 2 + 4.1, buildingGroup);
   }
   box(4.8, 0.1, 0.12, matTrim, 0, 1.15, D / 2 + 4.1, buildingGroup);
 
-  // Two stylized motorbikes parked in carport (classic Jakarta kos vibe)
+  // Parked motorbikes
   function addScooter(sx, sz, color) {
     const g = new THREE.Group();
     const body = new THREE.MeshLambertMaterial({ color });
@@ -1034,17 +1750,15 @@ function buildPropertyScene() {
   addScooter(2.3, D / 2 + 2.0, 0x0f766e);
   addScooter(3.5, D / 2 + 2.1, 0xc2410c);
 
-  // Floor 1 & Floor 2 groups
+  // Floors
   floorGroups[1] = new THREE.Group();
   floorGroups[2] = new THREE.Group();
   buildingGroup.add(floorGroups[1]);
   buildingGroup.add(floorGroups[2]);
 
-  // Floor slabs
   box(W, 0.18, D, matTile, 0, 0.09, 0, floorGroups[1]);
   box(W, 0.18, D, matTile, 0, FH + 0.09, 0, floorGroups[2]);
 
-  // Rear & side permanent exterior cutaway half-walls (low enough to peek in during Stage 2)
   const backH = FH - 0.1;
   box(W, backH, 0.22, matWall, 0, 0.18 + backH / 2, -D / 2 + 0.11, floorGroups[1]);
   box(0.22, backH, D, matWall, -W / 2 + 0.11, 0.18 + backH / 2, 0, floorGroups[1]);
@@ -1054,30 +1768,26 @@ function buildPropertyScene() {
   box(0.22, backH, D, matWall, -W / 2 + 0.11, FH + 0.18 + backH / 2, 0, floorGroups[2]);
   box(0.22, backH, D, matWall, W / 2 - 0.11, FH + 0.18 + backH / 2, 0, floorGroups[2]);
 
-  // Staircase connecting Floor 1 and Floor 2 on the right edge
+  // Stairs
   const stairX = W / 2 - 1.15;
   for (let s = 0; s < 10; s++) {
     box(1.3, 0.22, 0.42, matWood, stairX, 0.25 + s * 0.30, 3.0 - s * 0.38, floorGroups[1]);
   }
 
-  // Build every Room / Facility
+  // Rooms & facilities
   prop.rooms.forEach((room) => {
     const grp = floorGroups[room.floor];
     const baseY = (room.floor - 1) * FH + 0.18;
 
-    // Floor color coding pad
-    let padColor = 0xdff2ef; // available tint
+    let padColor = 0xdff2ef;
     if (room.status === "occupied") padColor = 0xdbe2ea;
     if (room.status === "facility") padColor = room.isGym ? 0x3b4048 : 0xefeadd;
 
-    const padMat = room.isGym
-      ? matGymFloor.clone()
-      : new THREE.MeshLambertMaterial({ color: padColor });
+    const padMat = room.isGym ? matGymFloor.clone() : new THREE.MeshLambertMaterial({ color: padColor });
     const pad = box(room.w - 0.16, 0.05, room.d - 0.16, padMat, room.x, baseY + 0.03, room.z, grp);
     pad.userData = { roomId: room.id };
     roomMeshes.push(pad);
 
-    // Subtle colored border frame so status pops instantly from above
     const borderColor = room.status === "available" ? 0x0f766e : room.status === "occupied" ? 0x64748b : (room.isGym ? 0xd97706 : 0xa8a29e);
     const rimMat = new THREE.MeshBasicMaterial({ color: borderColor });
     box(room.w, 0.07, 0.1, rimMat, room.x, baseY + 0.05, room.z + room.d / 2 - 0.05, grp);
@@ -1085,19 +1795,15 @@ function buildPropertyScene() {
     box(0.1, 0.07, room.d, rimMat, room.x - room.w / 2 + 0.05, baseY + 0.05, room.z, grp);
     box(0.1, 0.07, room.d, rimMat, room.x + room.w / 2 - 0.05, baseY + 0.05, room.z, grp);
 
-    // Low interior partition walls (allows great dolls-house visibility!)
     const pwH = room.isLobby ? 0.45 : 1.55;
     box(room.w, pwH, 0.12, matInnerWall, room.x, baseY + pwH / 2, room.z - room.d / 2, grp);
     box(0.12, pwH, room.d, matInnerWall, room.x - room.w / 2, baseY + pwH / 2, room.z, grp);
     box(0.12, pwH, room.d, matInnerWall, room.x + room.w / 2, baseY + pwH / 2, room.z, grp);
 
-    // Invisible click hitbox volume covering the room area
-    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-    const hit = box(room.w - 0.1, 1.4, room.d - 0.1, hitMat, room.x, baseY + 0.72, room.z, grp);
+    const hit = box(room.w - 0.1, 1.4, room.d - 0.1, new THREE.MeshBasicMaterial({ visible: false }), room.x, baseY + 0.72, room.z, grp);
     hit.userData = { roomId: room.id };
     roomMeshes.push(hit);
 
-    // Selection highlight overlay (shown only when selected)
     const selGlow = box(
       room.w - 0.08, 0.09, room.d - 0.08,
       new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35 }),
@@ -1107,44 +1813,33 @@ function buildPropertyScene() {
     selGlow.userData = { isHighlight: true, roomId: room.id };
     roomMeshes.push(selGlow);
 
-    // Interior furniture per room type
     if (room.isGym) {
-      // Private Fitness Studio: squat rack, bench, dumbbell rack, treadmill, wall mirror!
       const steel = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
       const plate = new THREE.MeshLambertMaterial({ color: 0xd97706 });
-      // Squat rack
       box(0.1, 2.0, 0.1, steel, room.x - 2.1, baseY + 1.0, room.z - 1.2, grp);
       box(0.1, 2.0, 0.1, steel, room.x - 0.9, baseY + 1.0, room.z - 1.2, grp);
       box(1.3, 0.1, 0.1, steel, room.x - 1.5, baseY + 1.95, room.z - 1.2, grp);
-      // Barbell + orange plates
       cyl(0.03, 0.03, 2.0, 6, new THREE.MeshLambertMaterial({ color: 0x9ca3af }), room.x - 1.5, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
       cyl(0.24, 0.24, 0.08, 10, plate, room.x - 2.35, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
       cyl(0.24, 0.24, 0.08, 10, plate, room.x - 0.65, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
-      // Weight bench
       box(0.45, 0.12, 1.3, matDark, room.x - 1.5, baseY + 0.45, room.z + 0.2, grp);
       box(0.12, 0.42, 0.9, steel, room.x - 1.5, baseY + 0.22, room.z + 0.2, grp);
-      // Dumbbell rack
       box(1.6, 0.55, 0.42, steel, room.x + 1.0, baseY + 0.28, room.z - 1.2, grp);
       for (let d = -0.55; d <= 0.55; d += 0.36) {
         box(0.22, 0.16, 0.28, plate, room.x + 1.0 + d, baseY + 0.62, room.z - 1.2, grp);
       }
-      // Treadmill
       box(0.82, 0.16, 1.75, matDark, room.x + 2.0, baseY + 0.14, room.z + 0.5, grp);
       box(0.08, 1.15, 0.08, steel, room.x + 1.65, baseY + 0.68, room.z - 0.15, grp);
       box(0.08, 1.15, 0.08, steel, room.x + 2.35, baseY + 0.68, room.z - 0.15, grp);
       box(0.82, 0.22, 0.28, steel, room.x + 2.0, baseY + 1.2, room.z - 0.18, grp);
-      // Wall AC + Mirror hint
       box(0.95, 0.32, 0.22, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x + 0.3, baseY + 1.35, room.z - room.d / 2 + 0.18, grp);
     } else if (room.isLobby) {
-      // Shared fridge, sofa bench, washing machine
-      box(0.82, 1.5, 0.72, new THREE.MeshLambertMaterial({ color: 0xdbeafe }), room.x - 2.6, baseY + 0.76, room.z - 1.0, grp); // Fridge
-      box(0.72, 0.9, 0.72, new THREE.MeshLambertMaterial({ color: 0xf8fafc }), room.x - 1.6, baseY + 0.46, room.z - 1.0, grp); // Washing machine
+      box(0.82, 1.5, 0.72, new THREE.MeshLambertMaterial({ color: 0xdbeafe }), room.x - 2.6, baseY + 0.76, room.z - 1.0, grp);
+      box(0.72, 0.9, 0.72, new THREE.MeshLambertMaterial({ color: 0xf8fafc }), room.x - 1.6, baseY + 0.46, room.z - 1.0, grp);
       cyl(0.22, 0.22, 0.06, 10, matTrim, room.x - 1.6, baseY + 0.48, room.z - 0.62, grp).rotation.x = Math.PI / 2;
-      // Waiting sofa
       box(2.1, 0.4, 0.85, matAccent, room.x + 1.2, baseY + 0.24, room.z + 0.4, grp);
       box(2.1, 0.65, 0.2, matAccent, room.x + 1.2, baseY + 0.56, room.z + 0.75, grp);
     } else {
-      // Standard Kos Room furniture: bed, pillow, blanket, desk, chair, wardrobe, AC, bathroom corner
       const bedW = Math.min(1.35, room.w * 0.4);
       const bedD = Math.min(1.95, room.d * 0.56);
       const bedX = room.x - room.w / 2 + bedW / 2 + 0.24;
@@ -1155,29 +1850,24 @@ function buildPropertyScene() {
       box(bedW - 0.06, 0.1, bedD * 0.58, new THREE.MeshLambertMaterial({ color: sheetColor }), bedX, baseY + 0.52, bedZ + bedD * 0.18, grp);
       box(bedW * 0.55, 0.12, 0.34, new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }), bedX, baseY + 0.57, bedZ - bedD * 0.33, grp);
 
-      // Wardrobe
       const wX = room.x + room.w / 2 - 0.48;
       const wZ = room.z - room.d / 2 + 0.42;
       box(0.68, 1.38, 0.52, matWood, wX, baseY + 0.72, wZ, grp);
 
-      // Study Desk & Chair
       const dX = room.x + room.w / 2 - 0.55;
       const dZ = room.z + room.d / 2 - 0.9;
       box(0.62, 0.07, 1.05, new THREE.MeshLambertMaterial({ color: 0xe2d5c1 }), dX, baseY + 0.72, dZ, grp);
       box(0.06, 0.7, 0.95, matTrim, dX + 0.24, baseY + 0.36, dZ, grp);
       box(0.38, 0.42, 0.38, matTrim, dX - 0.55, baseY + 0.24, dZ, grp);
 
-      // Small bathroom divider + sitting toilet
       box(0.9, 0.9, 0.08, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), room.x - room.w / 2 + 0.52, baseY + 0.48, room.z + room.d / 2 - 1.0, grp);
       box(0.4, 0.42, 0.52, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x - room.w / 2 + 0.42, baseY + 0.24, room.z + room.d / 2 - 0.45, grp);
 
-      // AC unit if included
       if (room.hasAC) {
         box(0.75, 0.26, 0.18, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x, baseY + 1.3, room.z - room.d / 2 + 0.15, grp);
       }
     }
 
-    // Create 2D floating HTML label synced in render loop
     const lbl = document.createElement("button");
     lbl.type = "button";
     lbl.className = `room-label ${room.status}`;
@@ -1187,68 +1877,49 @@ function buildPropertyScene() {
       selectRoom(room.id, true);
     });
     $("labelsLayer").appendChild(lbl);
-    labelAnchors.push({
-      room,
-      pos: new THREE.Vector3(room.x, baseY + 1.72, room.z),
-      el: lbl
-    });
+    labelAnchors.push({ room, pos: new THREE.Vector3(room.x, baseY + 1.72, room.z), el: lbl });
   });
 
-  // STAGE 1 FULL EXTERIOR FACADE (hidden when entering Stage 2/3 so you see right inside!)
+  // Exterior facade (hidden in Inside / Room cutaway)
   facadeGroup = new THREE.Group();
   buildingGroup.add(facadeGroup);
-
   const totalH = FH * 2;
-  // Front wall shell leaving stylish window / gym glass openings
   box(W, FH, 0.26, matWall, 0, FH / 2 + 0.05, D / 2, facadeGroup);
   box(W, FH, 0.26, matWall, 0, FH + FH / 2 + 0.05, D / 2, facadeGroup);
-  // Decorative side finish walls to complete full box look in Stage 1
   box(0.24, totalH, D, matWall, -W / 2, totalH / 2 + 0.05, 0, facadeGroup);
   box(0.24, totalH, D, matWall, W / 2, totalH / 2 + 0.05, 0, facadeGroup);
 
-  // Carport front canopy extending forward
   box(W + 0.8, 0.24, 3.3, matTrim, 0, FH + 0.05, D / 2 + 1.65, facadeGroup);
   box(0.22, FH, 0.22, matTrim, -W / 2 + 0.3, FH / 2, D / 2 + 3.05, facadeGroup);
   box(0.22, FH, 0.22, matTrim, W / 2 - 0.3, FH / 2, D / 2 + 3.05, facadeGroup);
 
-  // Floor 1 entrance door or Gym glass storefront!
   if (prop.id === "kos2") {
-    // Glass storefront for Private Fitness Studio!
     box(5.8, 2.35, 0.14, matGlass, -2.0, 1.25, D / 2 + 0.12, facadeGroup);
     box(6.0, 0.14, 0.22, matTrim, -2.0, 2.45, D / 2 + 0.12, facadeGroup);
     box(0.14, 2.4, 0.22, matTrim, -2.0, 1.25, D / 2 + 0.12, facadeGroup);
-    // Warm glow interior silhouette behind glass
     box(5.4, 2.1, 0.08, new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.28 }), -2.0, 1.2, D / 2 + 0.08, facadeGroup);
-    // Wooden main door on right side
     box(1.3, 2.35, 0.18, matWood, 3.6, 1.22, D / 2 + 0.12, facadeGroup);
   } else {
-    // Modern teak door + front windows for Kos 1 (E3Z 2.0)
     box(1.5, 2.35, 0.18, matWood, -3.5, 1.22, D / 2 + 0.12, facadeGroup);
     box(2.1, 1.35, 0.14, matGlass, 0.2, 1.45, D / 2 + 0.12, facadeGroup);
     box(2.1, 1.35, 0.14, matGlass, 3.4, 1.45, D / 2 + 0.12, facadeGroup);
   }
 
-  // Floor 2 architectural wooden slat louver accents & balcony railing
   box(W - 0.6, 0.18, 1.5, matTrim, 0, FH + 0.12, D / 2 + 0.72, facadeGroup);
   box(W - 0.8, 1.0, 0.08, matGlass, 0, FH + 0.68, D / 2 + 1.42, facadeGroup);
   box(W - 0.6, 0.08, 0.12, matTrim, 0, FH + 1.2, D / 2 + 1.42, facadeGroup);
-
   for (let i = 0; i < 6; i++) {
     box(0.14, FH - 0.35, 0.24, matWood, -W / 2 + 0.9 + i * 0.45, FH + FH / 2, D / 2 + 0.18, facadeGroup);
   }
-  // Upstairs bedroom windows
   box(2.2, 1.45, 0.14, matGlass, 0.2, FH + 1.6, D / 2 + 0.12, facadeGroup);
   box(2.2, 1.45, 0.14, matGlass, 3.6, FH + 1.6, D / 2 + 0.12, facadeGroup);
 
-  // Exterior Brand Signage Box
   const signTex = makeSignTexture(prop.signText, prop.id === "kos2" ? "#1e293b" : "#0f766e", "#ffffff");
   box(3.0, 1.1, 0.18, new THREE.MeshBasicMaterial({ map: signTex }), -W / 2 + 1.9, FH + 2.25, D / 2 + 0.24, facadeGroup);
 
-  // Roof Cap Group (animated off in Stage 2/3)
   roofGroup = new THREE.Group();
   buildingGroup.add(roofGroup);
   box(W + 1.1, 0.42, D + 1.1, matRoof, 0, totalH + 0.22, 0, roofGroup);
-  // Modern raised parapet + solar/water-tank silhouette (iconic Jakarta kos roof!)
   box(W + 0.9, 0.55, 0.28, matAccent, 0, totalH + 0.62, D / 2 + 0.35, roofGroup);
   cyl(0.65, 0.65, 1.2, 10, new THREE.MeshLambertMaterial({ color: 0xf97316 }), W / 2 - 2.0, totalH + 1.0, -D / 2 + 1.6, roofGroup);
 
@@ -1256,7 +1927,6 @@ function buildPropertyScene() {
   applyStageCamera(state.stage, false);
 }
 
-/* Show/hide exterior facade, roof, floors, and room labels by stage */
 function applyVisibilityAndHighlights() {
   if (!state.webglOk || !buildingGroup) return;
   const inBuilding = state.stage === "building";
@@ -1271,25 +1941,17 @@ function applyVisibilityAndHighlights() {
     floorGroups[2].visible = state.floor === "all" || state.floor === "2";
   }
 
-  // Highlight selected room
   roomMeshes.forEach(m => {
     if (m.userData && m.userData.isHighlight) {
       m.visible = !inBuilding && m.userData.roomId === state.selectedRoomId;
     }
   });
 
-  // Sync HTML labels visibility
   labelAnchors.forEach(({ room, el }) => {
-    if (inBuilding) {
-      el.style.display = "none";
-      return;
-    }
+    if (inBuilding) { el.style.display = "none"; return; }
     const floorMatch = state.floor === "all" || String(room.floor) === state.floor;
     const availMatch = !state.availableOnly || room.status === "available";
-    if (!floorMatch || !availMatch) {
-      el.style.display = "none";
-      return;
-    }
+    if (!floorMatch || !availMatch) { el.style.display = "none"; return; }
     el.classList.toggle("selected", room.id === state.selectedRoomId);
     el.style.display = "block";
   });
@@ -1312,10 +1974,7 @@ function tweenOrbitTo(theta, phi, radius, lx, ly, lz, instant = false) {
   camTween = {
     t0: performance.now(),
     dur: 650,
-    from: {
-      theta: orbit.theta, phi: orbit.phi, radius: orbit.radius,
-      lx: orbit.look.x, ly: orbit.look.y, lz: orbit.look.z
-    },
+    from: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, lx: orbit.look.x, ly: orbit.look.y, lz: orbit.look.z },
     to: { theta, phi, radius, lx, ly, lz }
   };
   orbit.targetTheta = theta;
@@ -1361,25 +2020,21 @@ function updateProjectedLabels() {
   labelAnchors.forEach(({ room, pos, el }) => {
     if (el.style.display === "none") return;
     v.copy(pos).project(camera);
-    if (v.z > 1 || v.z < -1) {
-      el.style.opacity = "0";
-      return;
-    }
+    if (v.z > 1 || v.z < -1) { el.style.opacity = "0"; return; }
     el.style.opacity = "1";
-    const x = (v.x * 0.5 + 0.5) * w;
-    const y = (-v.y * 0.5 + 0.5) * h;
-    el.style.left = x + "px";
-    el.style.top = y + "px";
+    el.style.left = ((v.x * 0.5 + 0.5) * w) + "px";
+    el.style.top = ((-v.y * 0.5 + 0.5) * h) + "px";
   });
 }
 
 function renderTick(now) {
   animFrameId = null;
+  if (state.view !== "explorer") return;
   let keepGoing = false;
 
   if (camTween) {
     const raw = Math.min(1, (now - camTween.t0) / camTween.dur);
-    const k = 1 - Math.pow(1 - raw, 3); // easeOutCubic
+    const k = 1 - Math.pow(1 - raw, 3);
     orbit.theta = camTween.from.theta + (camTween.to.theta - camTween.from.theta) * k;
     orbit.phi = camTween.from.phi + (camTween.to.phi - camTween.from.phi) * k;
     orbit.radius = camTween.from.radius + (camTween.to.radius - camTween.from.radius) * k;
@@ -1390,12 +2045,8 @@ function renderTick(now) {
     else keepGoing = true;
     needsRender = true;
   } else {
-    // Soft damping after manual drag/zoom
     const d = 0.22;
-    const delta =
-      Math.abs(orbit.targetTheta - orbit.theta) +
-      Math.abs(orbit.targetPhi - orbit.phi) +
-      Math.abs(orbit.targetRadius - orbit.radius);
+    const delta = Math.abs(orbit.targetTheta - orbit.theta) + Math.abs(orbit.targetPhi - orbit.phi) + Math.abs(orbit.targetRadius - orbit.radius);
     if (delta > 0.002) {
       orbit.theta += (orbit.targetTheta - orbit.theta) * d;
       orbit.phi += (orbit.targetPhi - orbit.phi) * d;
@@ -1412,12 +2063,9 @@ function renderTick(now) {
     needsRender = false;
   }
 
-  if (keepGoing) {
-    animFrameId = requestAnimationFrame(renderTick);
-  }
+  if (keepGoing) animFrameId = requestAnimationFrame(renderTick);
 }
 
-/* Pointer & Touch Orbit + Tap Picking */
 function bindCanvasEvents(canvas) {
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
@@ -1438,7 +2086,6 @@ function bindCanvasEvents(canvas) {
   canvas.addEventListener("pointermove", (e) => {
     if (!orbit.pointers.has(e.pointerId)) return;
     orbit.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
     if (orbit.pointers.size === 1 && orbit.dragging) {
       const dx = e.clientX - orbit.lastX;
       const dy = e.clientY - orbit.lastY;
@@ -1477,21 +2124,14 @@ function bindCanvasEvents(canvas) {
 
 function handleCanvasTap(clientX, clientY) {
   if (!state.webglOk) return;
-  if (state.stage === "building") {
-    // Tapping the building in Stage 1 smoothly enters Stage 2!
-    setStage("inside");
-    return;
-  }
+  if (state.stage === "building") { setStage("inside"); return; }
   const rect = $("canvas3d").getBoundingClientRect();
   pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-
-  // Only test visible room hit meshes
   const hits = raycaster.intersectObjects(roomMeshes.filter(m => !m.userData.isHighlight && m.parent.visible), false);
-  if (hits.length > 0) {
-    const rid = hits[0].object.userData.roomId;
-    if (rid) selectRoom(rid, true);
+  if (hits.length > 0 && hits[0].object.userData.roomId) {
+    selectRoom(hits[0].object.userData.roomId, true);
   }
 }
 
@@ -1542,7 +2182,7 @@ function render2DPlan() {
 }
 
 /* ============================================================================
- *  UI / SHEET RENDERING & STATE TRANSITIONS
+ *  EXPLORER SHEET & STATE CONTROLS
  * ========================================================================== */
 function renderSheet() {
   const prop = getProp();
@@ -1585,7 +2225,7 @@ function renderSheet() {
         <a class="ext-link" href="${prop.mapsUrl}" target="_blank" rel="noopener">Open Google Maps</a>
         <a class="ext-link" href="${DATA.instagramUrl}" target="_blank" rel="noopener">Instagram ${DATA.instagramHandle}</a>
       </div>
-      <div class="info-note">Before publishing, edit this room's real price, dimensions &amp; availability in <code>DATA.properties.${prop.id}.rooms</code> inside <code>index.html</code>.</div>
+      ${DATA.showDraftBanner ? `<div class="info-note">Before publishing, edit this room's real price, dimensions &amp; availability in <code>DATA.properties.${prop.id}.rooms</code> inside <code>index.html</code>.</div>` : ""}
     `;
     footer.innerHTML = `
       <div class="nav-pair">
@@ -1661,7 +2301,6 @@ function updateControlsUI() {
   $("btnQLite").classList.toggle("active", state.quality === "lite");
   $("btnQStd").classList.toggle("active", state.quality === "std");
 
-  // Stage-contextual CTA
   const mainCta = $("btnMainCta");
   const backBtn = $("btnBackStage");
   if (state.stage === "building") {
@@ -1754,11 +2393,27 @@ function setFloor(floor) {
 }
 
 function setMode(mode) {
-  if (mode === "3d" && !state.webglOk) {
-    showToast("WebGL 3D is unavailable on this browser/connection — staying on 2D floor plan.");
-    state.mode = "2d";
+  if (mode === "3d") {
+    if (!state.webglOk) {
+      if (window.THREE) {
+        const ok = initThree();
+        state.explorerReady = true;
+        if (ok) {
+          state.mode = "3d";
+          buildPropertyScene();
+        } else {
+          showToast("WebGL 3D is unavailable on this device — staying on 2D floor plan.");
+          state.mode = "2d";
+        }
+      } else {
+        showToast("3D library still loading or offline — staying on 2D floor plan.");
+        state.mode = "2d";
+      }
+    } else {
+      state.mode = "3d";
+    }
   } else {
-    state.mode = mode;
+    state.mode = "2d";
   }
   updateControlsUI();
   if (state.mode === "2d") render2DPlan();
@@ -1772,16 +2427,13 @@ function stopWalkTour() {
   if (state.tourTimer) {
     clearInterval(state.tourTimer);
     state.tourTimer = null;
-    $("btnWalkTour").classList.remove("active");
-    $("btnWalkTour").textContent = "Walk Tour";
+    const wt = $("btnWalkTour");
+    if (wt) { wt.classList.remove("active"); wt.textContent = "Walk Tour"; }
   }
 }
 
 function toggleWalkTour() {
-  if (state.tourTimer) {
-    stopWalkTour();
-    return;
-  }
+  if (state.tourTimer) { stopWalkTour(); return; }
   const prop = getProp();
   const sequence = ["__building__", "__inside__", ...prop.rooms.map(r => r.id)];
   state.tourIdx = 0;
@@ -1816,6 +2468,18 @@ function toggleWalkTour() {
  *  BOOT & DOM EVENT BINDINGS
  * ========================================================================== */
 function bindUIEvents() {
+  // Landing <-> Explorer navigation
+  $("btnNavExplore").addEventListener("click", () => openExplorer("kos1", "3d"));
+  $("btnHeroExplore").addEventListener("click", () => openExplorer("kos1", "3d"));
+  $("btnBottomExplore3D").addEventListener("click", () => openExplorer("kos1", "3d"));
+  $("btnBottomExplore2D").addEventListener("click", () => openExplorer("kos1", "2d"));
+  $("btnBackHome").addEventListener("click", closeExplorer);
+
+  $("btnCloseDraftStrip").addEventListener("click", () => {
+    $("draftStrip").classList.remove("show");
+  });
+
+  // Explorer controls
   document.querySelectorAll(".prop-tab").forEach(btn => {
     btn.addEventListener("click", () => selectProperty(btn.dataset.prop));
   });
@@ -1863,37 +2527,26 @@ function bindUIEvents() {
     updateControlsUI();
   });
   $("closeBannerBtn").addEventListener("click", () => {
-    $("sampleBanner").style.display = "none";
+    $("sampleBanner").classList.remove("show");
   });
 
   window.addEventListener("resize", () => {
-    handleResize();
-    if (state.mode === "3d") requestRender();
+    if (state.view === "explorer" && state.webglOk) {
+      handleResize();
+      if (state.mode === "3d") requestRender();
+    }
   });
 }
 
 function boot() {
+  renderLanding();
   bindUIEvents();
-  const ok = initThree();
-  if (ok) {
-    state.mode = "3d";
-    buildPropertyScene();
-  } else {
-    state.mode = "2d";
-    showToast("Opened in fast 2D floor plan mode (3D CDN or WebGL unavailable).");
-  }
-  render2DPlan();
-  renderSheet();
-  updateControlsUI();
 }
 
-// Wait for deferred Three.js script load
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", boot);
 } else {
-  // Script at end of body — wait briefly for defer script if needed
-  if (window.THREE) boot();
-  else window.addEventListener("load", boot, { once: true });
+  boot();
 }
 </script>
 </body>

@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>E3Z Kost Tebet — Lightweight 3D Room Explorer</title>
+  <meta name="description" content="Explore Kost Putra E3Z 2.0 Tebet and E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet in lightweight interactive 3D or 2D floor plan." />
+  <style>
+    :root {
+      --bg: #eef2f5;
+      --surface: #ffffff;
+      --surface-soft: #f6f8fa;
+      --ink: #132030;
+      --ink-muted: #5a6b7c;
+      --line: #dbe3eb;
+      --brand: #0f766e;
+      --brand-dark: #0b5a54;
+      --brand-soft: #e6f5f3;
+      --accent: #c2410c;
+      --gym: #b45309;
+      --gym-soft: #fef3c7;
+      --occupied: #64748b;
+      --occupied-soft: #e2e8f0;
+      --wa: #16a34a;
+      --wa-dark: #15803d;
+      --shadow: 0 10px 30px rgba(19, 32, 48, 0.14);
+      --radius: 16px;
+      --topbar-h: 58px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden; background: var(--bg); color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px; line-height: 1.4;
+    }
+
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    /* App Shell */
+    #app {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: relative; z-index: 30;
+      min-height: var(--topbar-h);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #132030, #0f766e);
+      color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.4px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-weight: 800; font-size: 14px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px; color: var(--ink-muted); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .pill-toggle {
+      display: inline-flex; align-items: center; background: var(--surface-soft);
+      border: 1px solid var(--line); border-radius: 999px; padding: 2px;
+    }
+    .pill-toggle button {
+      padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      color: var(--ink-muted); transition: 0.15s ease;
+    }
+    .pill-toggle button.active {
+      background: var(--ink); color: #fff;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden;
+    }
+
+    /* Viewport (3D + 2D) */
+    .viewport {
+      position: relative; flex: 1; min-width: 0; height: 100%;
+      background: linear-gradient(180deg, #cfe3f2 0%, #e7eef3 58%, #dce4df 100%);
+      overflow: hidden; touch-action: none; user-select: none;
+    }
+    #canvas3d {
+      display: block; width: 100%; height: 100%; cursor: grab;
+    }
+    #canvas3d:active { cursor: grabbing; }
+
+    /* Projected 3D Labels */
+    #labelsLayer {
+      position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6;
+    }
+    .room-label {
+      position: absolute; transform: translate(-50%, -100%);
+      padding: 3px 7px; border-radius: 8px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.2px;
+      white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+      pointer-events: auto; cursor: pointer; border: 1.5px solid #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .room-label:hover { transform: translate(-50%, -108%) scale(1.06); }
+    .room-label.available { background: var(--brand); color: #fff; }
+    .room-label.occupied { background: #64748b; color: #f1f5f9; opacity: 0.88; }
+    .room-label.facility { background: var(--gym); color: #fff; }
+    .room-label.selected {
+      background: #132030; color: #fff; border-color: #fbbf24;
+      transform: translate(-50%, -112%) scale(1.1); z-index: 10;
+    }
+    .room-label .sub { display: block; font-size: 9px; font-weight: 600; opacity: 0.92; text-align: center; }
+
+    /* 2D SVG Fallback / Blueprint Mode */
+    #plan2d {
+      position: absolute; inset: 0; z-index: 8; background: #f4f7f9;
+      display: none; flex-direction: column; padding: 72px 14px 120px;
+      overflow-y: auto; touch-action: pan-y;
+    }
+    #plan2d.visible { display: flex; }
+    .plan-wrap {
+      width: 100%; max-width: 760px; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .plan-floor-card {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      padding: 12px; box-shadow: 0 4px 16px rgba(19, 32, 48, 0.06);
+    }
+    .plan-floor-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-weight: 800; font-size: 13px;
+    }
+    .plan-svg { width: 100%; height: auto; display: block; }
+    .plan-room { cursor: pointer; transition: opacity 0.15s ease; }
+    .plan-room:hover { opacity: 0.88; }
+
+    /* Floating Property + Stage HUD */
+    .hud-top {
+      position: absolute; top: 10px; left: 10px; right: 10px; z-index: 18;
+      display: flex; flex-wrap: wrap; align-items: flex-start;
+      justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+    .hud-group {
+      display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; max-width: 100%;
+    }
+    .prop-tabs {
+      display: flex; gap: 4px; background: rgba(255, 255, 255, 0.94);
+      padding: 4px; border-radius: 12px; border: 1px solid var(--line);
+      box-shadow: 0 4px 14px rgba(19, 32, 48, 0.08);
+    }
+    .prop-tab {
+      padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      color: var(--ink-muted); white-space: nowrap; transition: 0.15s ease;
+    }
+    .prop-tab.active {
+      background: var(--brand); color: #fff;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.28);
+    }
+
+    /* 3-Stage Stepper */
+    .stepper {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: rgba(19, 32, 48, 0.9); color: #fff;
+      padding: 4px; border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(19, 32, 48, 0.2);
+    }
+    .step-btn {
+      padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      color: rgba(255, 255, 255, 0.72); display: inline-flex; align-items: center; gap: 4px;
+      transition: 0.15s ease;
+    }
+    .step-btn.active { background: #fff; color: var(--ink); }
+    .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .step-num {
+      width: 15px; height: 15px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2); font-size: 9px;
+      display: grid; place-items: center;
+    }
+    .step-btn.active .step-num { background: var(--brand); color: #fff; }
+
+    /* Left-side Controls Strip (Floor + Filter) */
+    .hud-controls {
+      position: absolute; left: 10px; bottom: 16px; z-index: 18;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .control-chip-row {
+      display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto;
+    }
+    .chip {
+      padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--line);
+      color: var(--ink); box-shadow: 0 3px 10px rgba(19, 32, 48, 0.08);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .chip.filter-on { background: var(--brand-soft); color: var(--brand-dark); border-color: var(--brand); }
+    .chip-dot {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+    }
+
+    /* Notice Banner (Sample Data) */
+    .sample-banner {
+      position: absolute; top: 56px; left: 10px; z-index: 17;
+      background: rgba(254, 243, 199, 0.95); border: 1px solid #f59e0b;
+      color: #92400e; font-size: 10.5px; font-weight: 600;
+      padding: 4px 9px; border-radius: 8px; max-width: calc(100% - 20px);
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .sample-banner button {
+      font-size: 12px; font-weight: 800; color: #92400e; padding: 0 2px; line-height: 1;
+    }
+
+    /* Stage 1 Primary Call-to-Action Floating */
+    .stage-cta {
+      position: absolute; right: 12px; bottom: 16px; z-index: 19;
+      display: flex; gap: 6px;
+    }
+    .btn-primary {
+      background: var(--brand); color: #fff; font-weight: 800; font-size: 13px;
+      padding: 10px 16px; border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.34);
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--brand-dark); transform: translateY(-1px); }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.94); color: var(--ink); font-weight: 700; font-size: 12px;
+      padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line);
+      box-shadow: 0 4px 12px rgba(19, 32, 48, 0.1);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+
+    /* WebGL Error Toast */
+    .toast {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      z-index: 25; background: rgba(19, 32, 48, 0.92); color: #fff;
+      padding: 10px 16px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      display: none; text-align: center; max-width: 85%;
+    }
+    .toast.show { display: block; }
+
+    /* Right / Bottom Info Sheet */
+    .sheet {
+      position: relative; z-index: 24;
+      width: 350px; flex-shrink: 0;
+      background: var(--surface); border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: -6px 0 24px rgba(19, 32, 48, 0.06);
+    }
+    .sheet-handle { display: none; }
+    .sheet-scroll {
+      flex: 1; overflow-y: auto; padding: 14px 16px 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .badge {
+      font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .badge-available { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge-occupied { background: var(--occupied-soft); color: var(--occupied); }
+    .badge-facility { background: var(--gym-soft); color: var(--gym); }
+    .badge-rating { background: #fef9c3; color: #854d0e; }
+    .badge-sample { background: #fff7ed; color: #c2410c; border: 1px dashed #fdba74; }
+
+    .sheet-title { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
+    .sheet-addr { margin: 0; font-size: 12px; color: var(--ink-muted); }
+    .price-box {
+      background: var(--surface-soft); border: 1px solid var(--line);
+      border-radius: 12px; padding: 10px 12px;
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    }
+    .price-main { font-size: 19px; font-weight: 800; color: var(--brand-dark); }
+    .price-unit { font-size: 11px; color: var(--ink-muted); font-weight: 600; }
+    .meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .meta-item {
+      background: var(--surface-soft); border: 1px solid var(--line);
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .meta-label { font-size: 10px; color: var(--ink-muted); text-transform: uppercase; font-weight: 700; }
+    .meta-val { font-size: 12.5px; font-weight: 700; margin-top: 2px; }
+
+    .amenity-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .amenity {
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 8px;
+      background: #f1f5f9; color: var(--ink); border: 1px solid #e2e8f0;
+    }
+    .room-list { display: flex; flex-direction: column; gap: 6px; }
+    .room-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; text-align: left; transition: 0.12s ease;
+    }
+    .room-row:hover { border-color: var(--brand); background: var(--brand-soft); }
+    .room-row.selected { border-color: var(--ink); background: #f1f5f9; box-shadow: inset 3px 0 0 var(--brand); }
+    .room-row-title { font-weight: 800; font-size: 12.5px; }
+    .room-row-sub { font-size: 11px; color: var(--ink-muted); }
+    .room-row-price { font-weight: 800; font-size: 12px; color: var(--brand-dark); white-space: nowrap; }
+
+    .link-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ext-link {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+      text-decoration: none; font-size: 11.5px; font-weight: 700;
+      background: #fff; transition: 0.12s ease;
+    }
+    .ext-link:hover { background: var(--surface-soft); border-color: var(--ink-muted); }
+
+    .sheet-footer {
+      border-top: 1px solid var(--line); padding: 10px 14px;
+      background: #fff; display: flex; flex-direction: column; gap: 8px;
+    }
+    .btn-wa {
+      width: 100%; background: var(--wa); color: #fff; text-decoration: none;
+      font-weight: 800; font-size: 13px; padding: 11px 14px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25); transition: 0.15s ease;
+    }
+    .btn-wa:hover { background: var(--wa-dark); }
+    .nav-pair { display: flex; gap: 8px; }
+    .nav-pair button {
+      flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 700;
+      background: var(--surface-soft); border: 1px solid var(--line);
+    }
+    .nav-pair button:hover { background: #e8edf2; }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 10px; font-size: 10.5px; color: var(--ink-muted); font-weight: 600;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+    .section-title {
+      font-size: 11px; font-weight: 800; color: var(--ink-muted);
+      text-transform: uppercase; letter-spacing: 0.4px; margin: 2px 0 0;
+    }
+    .info-note {
+      font-size: 11px; color: #78350f; background: #fffbeb;
+      border: 1px solid #fde68a; border-radius: 9px; padding: 7px 9px; line-height: 1.35;
+    }
+
+    /* Orbit hint */
+    .orbit-hint {
+      position: absolute; top: 90px; right: 12px; z-index: 16;
+      background: rgba(19, 32, 48, 0.68); color: #fff;
+      font-size: 10px; font-weight: 600; padding: 4px 8px; border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Mobile Bottom Sheet Layout */
+    @media (max-width: 859px) {
+      .workspace { flex-direction: column; }
+      .viewport { height: 100%; width: 100%; }
+      .sheet {
+        position: absolute; left: 0; right: 0; bottom: 0; width: 100%;
+        height: 46dvh; max-height: 78dvh;
+        border-left: none; border-top: 1px solid var(--line);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 30px rgba(19, 32, 48, 0.16);
+        transition: transform 0.25s ease, height 0.25s ease;
+      }
+      .sheet.collapsed {
+        height: 104px;
+      }
+      .sheet-handle {
+        display: flex; align-items: center; justify-content: center;
+        padding: 7px 0 2px; cursor: pointer; flex-shrink: 0;
+      }
+      .sheet-handle span {
+        width: 40px; height: 4px; border-radius: 99px; background: #cbd5e1;
+      }
+      .hud-controls { bottom: 118px; }
+      .stage-cta { bottom: 118px; right: 10px; }
+      .orbit-hint { display: none; }
+      .sample-banner { top: 92px; }
+      #plan2d { padding: 118px 12px 180px; }
+    }
+    @media (min-width: 860px) {
+      .sample-banner { top: 56px; }
+      #plan2d { padding: 94px 18px 90px; }
+    }
+    @media (max-width: 440px) {
+      .brand-sub { display: none; }
+      .step-btn { padding: 5px 8px; font-size: 10.5px; }
+      .btn-primary { padding: 9px 12px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">E3Z</div>
+      <div class="brand-text">
+        <div class="brand-title">E3Z Kost Tebet</div>
+        <div class="brand-sub">Tebet Barat, Jakarta Selatan · 3D Room Explorer</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="pill-toggle" title="Switch 3D view or lightweight 2D blueprint">
+        <button id="btnMode3D" class="active" type="button">3D</button>
+        <button id="btnMode2D" type="button">2D</button>
+      </div>
+      <div class="pill-toggle" id="qualityToggle" title="Lite mode saves battery & memory on older phones">
+        <button id="btnQLite" class="active" type="button">Lite</button>
+        <button id="btnQStd" type="button">Std</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- INTERACTIVE VIEWPORT -->
+    <section class="viewport" id="viewport">
+      <canvas id="canvas3d" aria-label="Interactive 3D Kos Building View"></canvas>
+      <div id="labelsLayer"></div>
+
+      <!-- 2D SVG Fallback / Floor Plan -->
+      <div id="plan2d" aria-label="Interactive 2D Floor Plan">
+        <div class="plan-wrap" id="plan2dWrap"></div>
+      </div>
+
+      <!-- Floating Property Switcher & 3-Stage Flow -->
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="prop-tabs" role="tablist" aria-label="Select Kos Property">
+            <button class="prop-tab active" data-prop="kos1" role="tab" type="button">Kos 1 · E3Z 2.0</button>
+            <button class="prop-tab" data-prop="kos2" role="tab" type="button">Kos 2 · Exclusive + Gym</button>
+          </div>
+        </div>
+        <div class="hud-group">
+          <div class="stepper" role="navigation" aria-label="3-Stage Walkthrough">
+            <button class="step-btn active" data-stage="building" type="button"><span class="step-num">1</span>Building</button>
+            <button class="step-btn" data-stage="inside" type="button"><span class="step-num">2</span>Inside</button>
+            <button class="step-btn" data-stage="room" type="button" id="stepRoomBtn"><span class="step-num">3</span>Room</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Data Notice -->
+      <div class="sample-banner" id="sampleBanner">
+        <span>Sample 3D layout, room prices &amp; availability — edit <b>DATA</b> inside <code>index.html</code> with partner's final numbers.</span>
+        <button id="closeBannerBtn" type="button" aria-label="Dismiss notice">×</button>
+      </div>
+
+      <div class="orbit-hint">Drag to rotate · Scroll/Pinch to zoom</div>
+
+      <!-- Floor Cutaway & Filter Controls -->
+      <div class="hud-controls" id="hudControls">
+        <div class="control-chip-row" id="floorControls">
+          <button class="chip active" data-floor="all" type="button">All</button>
+          <button class="chip" data-floor="1" type="button">Floor 1</button>
+          <button class="chip" data-floor="2" type="button">Floor 2</button>
+        </div>
+        <div class="control-chip-row">
+          <button class="chip" id="btnAvailOnly" type="button"><span class="chip-dot" style="background:#0f766e"></span>Available only</button>
+          <button class="chip" id="btnWalkTour" type="button">Walk Tour</button>
+          <button class="chip" id="btnResetCam" type="button">Reset</button>
+        </div>
+      </div>
+
+      <!-- Context-sensitive Stage Action -->
+      <div class="stage-cta">
+        <button class="btn-secondary" id="btnBackStage" type="button" style="display:none;">← Back</button>
+        <button class="btn-primary" id="btnMainCta" type="button">Enter Building →</button>
+      </div>
+
+      <div class="toast" id="toastMsg"></div>
+    </section>
+
+    <!-- DETAIL SIDE PANEL / MOBILE BOTTOM SHEET -->
+    <aside class="sheet collapsed" id="sheet">
+      <div class="sheet-handle" id="sheetHandle" title="Tap to expand or collapse"><span></span></div>
+      <div class="sheet-scroll" id="sheetContent"></div>
+      <div class="sheet-footer" id="sheetFooter"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Three.js r128 UMD CDN (lightweight global build; auto-falls back to 2D SVG if blocked/offline) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+
+<script>
+/* ============================================================================
+ *  PARTNER CONFIGURATION — EDIT THIS SINGLE `DATA` OBJECT BEFORE PUBLISHING
+ * ============================================================================
+ *  Verified from Google Maps (Dec 2026):
+ *   - Kos 1: Kost Putra E3Z 2.0 Tebet
+ *     Jl. Tebet Barat Dalam I A No.2a, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 8 reviews)
+ *   - Kos 2: E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet
+ *     Jl. Tebet Bar. Dalam I i No.21, Tebet Bar., Jakarta Selatan 12810 (5.0/5, 7 reviews)
+ *     Phone / WhatsApp: 0895-2786-2779 | Hours: Mon-Tue, Sun 24h; Wed-Sat 09:00-17:00
+ *   - Instagram: @kost_putra_e3z_tebet
+ *
+ *  NOTE on room specs / prices / floor plans:
+ *   The 3D floor layouts, room numbers, sizes, availability, and prices below
+ *   are EDITABLE SAMPLE TEMPLATE DATA (reference: public Mamikos "Kost E3z"
+ *   listings showed Tipe A 2.5x2.5m at Rp1.100.000/mo & Tipe B 2x2.3m at
+ *   Rp950.000/mo incl. electricity, WiFi, sitting toilet, bed, 24h access,
+ *   fridge, washing area & motorbike parking). Please confirm each room's real
+ *   specs & availability with the property owner before sharing publicly.
+ * ========================================================================== */
+const DATA = {
+  brandName: "E3Z Kost Tebet",
+  instagramUrl: "https://www.instagram.com/kost_putra_e3z_tebet/",
+  instagramHandle: "@kost_putra_e3z_tebet",
+  defaultWhatsApp: "6289527862779", // Indonesia format: 62 + number without leading 0
+  defaultPhoneLabel: "0895-2786-2779",
+
+  properties: {
+    kos1: {
+      id: "kos1",
+      shortName: "Kos 1 · E3Z 2.0",
+      name: "Kost Putra E3Z 2.0 Tebet",
+      tagline: "Stage 1: Exterior → Tap Enter Building to explore rooms inside",
+      address: "Jl. Tebet Barat Dalam I A No.2a, RT.11/RW.3, Tebet Bar., Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      rating: "5.0 / 5 (8 Google reviews)",
+      hours: "Contact admin for viewing hours",
+      phoneLabel: "0895-2786-2779 (confirm if separate admin)",
+      whatsapp: "6289527862779",
+      mapsUrl: "https://maps.app.goo.gl/nSF5WfTDJJ3u7sYa8",
+      signText: "E3Z 2.0",
+      style: {
+        wall: 0xf4f1ea,
+        trim: 0x334155,
+        accent: 0x0f766e,
+        wood: 0x9c6f44,
+        roof: 0x3b4958
+      },
+      sharedFacilities: [
+        "WiFi", "24h Access", "Motor & Bike Parking", "Shared Fridge",
+        "Washing Area", "Quiet Complex", "24h Security Patrol"
+      ],
+      footprint: { w: 12, d: 10, floorH: 3.1 },
+      rooms: [
+        // Floor 1 (x, z are local center coords inside 12 x 10 footprint)
+        {
+          id: "k1-101", code: "101", label: "Room 101", type: "Tipe A (Sample)",
+          floor: 1, x: -3.8, z: -2.5, w: 3.6, d: 3.6,
+          price: 1100000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
+          bedDir: "back",
+          amenities: ["Electricity Included", "WiFi", "Single Bed", "Wardrobe", "Desk & Chair", "Sitting Toilet", "24h Access"],
+          note: "Ground-floor room near front lounge. Easy access to motorbike parking."
+        },
+        {
+          id: "k1-102", code: "102", label: "Room 102", type: "Tipe B (Sample)",
+          floor: 1, x: 0.2, z: -2.5, w: 3.4, d: 3.6,
+          price: 950000, size: "2.0 × 2.3 m", status: "occupied", hasAC: false,
+          bedDir: "back",
+          amenities: ["Electricity Included", "WiFi", "Single Bed", "Wardrobe", "Sitting Toilet", "24h Access"],
+          note: "Compact inner ground-floor room (sample occupied status)."
+        },
+        {
+          id: "k1-103", code: "103", label: "Room 103", type: "Tipe A (Sample)",
+          floor: 1, x: 4.0, z: -2.5, w: 3.4, d: 3.6,
+          price: 1100000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
+          bedDir: "back",
+          amenities: ["Electricity Included", "WiFi", "Single Bed", "Desk & Chair", "Fan / Ventilation", "Sitting Toilet"],
+          note: "Quiet rear corner room on Floor 1 near laundry zone."
+        },
+        {
+          id: "k1-lounge", code: "AREA", label: "Lobby & Pantry", type: "Shared Area",
+          floor: 1, x: -1.8, z: 2.3, w: 7.4, d: 3.4,
+          price: 0, size: "Shared", status: "facility", hasAC: false, isLobby: true,
+          amenities: ["Shared Fridge", "Washing Machine", "Drying Area", "Motor Parking Outside"],
+          note: "Common area connecting carport entrance to the ground rooms and stairs."
+        },
+        // Floor 2
+        {
+          id: "k1-201", code: "201", label: "Room 201", type: "Tipe A+ AC (Sample)",
+          floor: 2, x: -3.8, z: -2.5, w: 3.6, d: 3.6,
+          price: 1650000, size: "3.0 × 2.8 m", status: "available", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Private Bathroom", "Window"],
+          note: "Bright upstairs corner room with good airflow and window view."
+        },
+        {
+          id: "k1-202", code: "202", label: "Room 202", type: "Tipe A (Sample)",
+          floor: 2, x: 0.2, z: -2.5, w: 3.4, d: 3.6,
+          price: 1150000, size: "2.5 × 2.5 m", status: "available", hasAC: false,
+          bedDir: "back",
+          amenities: ["Electricity Included", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Sitting Toilet"],
+          note: "Upstairs standard room away from street noise."
+        },
+        {
+          id: "k1-203", code: "203", label: "Room 203", type: "Tipe A+ AC (Sample)",
+          floor: 2, x: 4.0, z: -2.5, w: 3.4, d: 3.6,
+          price: 1650000, size: "3.0 × 2.8 m", status: "occupied", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Single Bed", "Desk & Chair", "Wardrobe", "Private Bathroom"],
+          note: "Rear upstairs AC room (sample occupied status)."
+        },
+        {
+          id: "k1-204", code: "204", label: "Room 204", type: "Balcony Front (Sample)",
+          floor: 2, x: -3.6, z: 2.3, w: 3.8, d: 3.4,
+          price: 1850000, size: "3.2 × 3.0 m", status: "available", hasAC: true,
+          bedDir: "front",
+          amenities: ["AC", "Balcony Access", "WiFi", "Queen/Single Bed", "Desk", "Private Bathroom"],
+          note: "Front-facing room beside the upstairs balcony terrace."
+        }
+      ]
+    },
+
+    kos2: {
+      id: "kos2",
+      shortName: "Kos 2 · Exclusive + Gym",
+      name: "E3Z Kost Putra Eksklusif & Private Fitness Studio Tebet",
+      tagline: "Includes Private Fitness Studio on Floor 1 — tap GYM or rooms to inspect",
+      address: "Jl. Tebet Bar. Dalam I i No.21, RT.12/RW.3, Tebet Bar., Kec. Tebet, Kota Jakarta Selatan, DKI Jakarta 12810",
+      rating: "5.0 / 5 (7 Google reviews)",
+      hours: "Mon–Tue, Sun: 24 Hours · Wed–Sat: 09:00–17:00",
+      phoneLabel: "0895-2786-2779",
+      whatsapp: "6289527862779",
+      mapsUrl: "https://maps.app.goo.gl/mnS5cpq4WJcoBCfV8",
+      signText: "E3Z GYM",
+      style: {
+        wall: 0xe6e8ec,
+        trim: 0x1e293b,
+        accent: 0xb45309,
+        wood: 0x7c4d2b,
+        roof: 0x1f2937
+      },
+      sharedFacilities: [
+        "Private Fitness Studio", "WiFi", "24h Access (Sun–Tue)",
+        "Motor Parking", "Shared Lounge", "WhatsApp Admin"
+      ],
+      footprint: { w: 12.6, d: 10.4, floorH: 3.2 },
+      rooms: [
+        // Floor 1 — Features Private Fitness Studio!
+        {
+          id: "k2-gym", code: "GYM", label: "Private Fitness Studio", type: "Exclusive Facility",
+          floor: 1, x: -2.4, z: 2.1, w: 6.6, d: 4.2,
+          price: 0, size: "6.6 × 4.2 m (est.)", status: "facility", hasAC: true, isGym: true,
+          amenities: ["Rubber Gym Flooring", "Squat Rack & Barbell", "Dumbbell Rack", "Adjustable Bench", "Treadmill", "AC", "Glass Front"],
+          note: "Highlighted feature from the Google Maps listing name: Private Fitness Studio right on Floor 1. Replace exact gear & hours in DATA."
+        },
+        {
+          id: "k2-101", code: "101", label: "Room 101", type: "Exclusive (Sample)",
+          floor: 1, x: -3.2, z: -2.6, w: 4.8, d: 3.8,
+          price: 2200000, size: "3.2 × 3.2 m", status: "available", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Private Bathroom", "Work Desk", "Wardrobe", "Smart TV Ready", "Gym Access"],
+          note: "Exclusive ground-floor room directly behind the Private Fitness Studio."
+        },
+        {
+          id: "k2-102", code: "102", label: "Room 102", type: "Exclusive (Sample)",
+          floor: 1, x: 2.7, z: -2.6, w: 4.8, d: 3.8,
+          price: 2200000, size: "3.2 × 3.2 m", status: "occupied", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Private Bathroom", "Work Desk", "Wardrobe", "Gym Access"],
+          note: "Ground-floor rear room (sample occupied status)."
+        },
+        // Floor 2
+        {
+          id: "k2-201", code: "201", label: "Room 201", type: "Exclusive Front (Sample)",
+          floor: 2, x: -3.4, z: 2.1, w: 4.4, d: 3.9,
+          price: 2500000, size: "3.5 × 3.2 m", status: "available", hasAC: true,
+          bedDir: "front",
+          amenities: ["AC", "Balcony Access", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
+          note: "Front balcony suite with natural daylight and easy stairs access."
+        },
+        {
+          id: "k2-202", code: "202", label: "Room 202", type: "Exclusive Deluxe (Sample)",
+          floor: 2, x: 2.5, z: 2.1, w: 4.4, d: 3.9,
+          price: 2400000, size: "3.4 × 3.2 m", status: "available", hasAC: true,
+          bedDir: "front",
+          amenities: ["AC", "Large Window", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
+          note: "Front-right upstairs suite overlooking the entrance terrace."
+        },
+        {
+          id: "k2-203", code: "203", label: "Room 203", type: "Exclusive Quiet (Sample)",
+          floor: 2, x: -3.4, z: -2.6, w: 4.4, d: 3.8,
+          price: 2300000, size: "3.2 × 3.0 m", status: "occupied", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
+          note: "Quiet rear suite ideal for remote work (sample occupied status)."
+        },
+        {
+          id: "k2-204", code: "204", label: "Room 204", type: "Exclusive Corner (Sample)",
+          floor: 2, x: 2.5, z: -2.6, w: 4.4, d: 3.8,
+          price: 2350000, size: "3.3 × 3.0 m", status: "available", hasAC: true,
+          bedDir: "back",
+          amenities: ["AC", "WiFi", "Private Bathroom", "Desk & Chair", "Wardrobe", "Gym Access"],
+          note: "Corner upstairs room with cross-ventilation and ample desk space."
+        }
+      ]
+    }
+  }
+};
+
+/* ============================================================================
+ *  APP STATE
+ * ========================================================================== */
+const state = {
+  propId: "kos1",
+  stage: "building",      // "building" | "inside" | "room"
+  floor: "all",           // "all" | "1" | "2"
+  selectedRoomId: null,
+  availableOnly: false,
+  mode: "3d",             // "3d" | "2d"
+  quality: "lite",        // "lite" | "std"
+  tourTimer: null,
+  tourIdx: -1,
+  webglOk: false,
+  sheetCollapsed: true
+};
+
+/* Helpers */
+const $ = (id) => document.getElementById(id);
+const fmtIDR = (n) => n ? "Rp " + Number(n).toLocaleString("id-ID") : "Shared Facility";
+const getProp = () => DATA.properties[state.propId];
+const getRoom = (id) => getProp().rooms.find(r => r.id === id) || null;
+const getRoomsFiltered = () => {
+  const p = getProp();
+  return p.rooms.filter(r => {
+    if (state.floor !== "all" && String(r.floor) !== state.floor) return false;
+    if (state.availableOnly && r.status !== "available") return false;
+    return true;
+  });
+};
+const waLink = (prop, room) => {
+  const num = prop.whatsapp || DATA.defaultWhatsApp;
+  const text = room && room.status !== "facility"
+    ? `Halo admin ${prop.name}, saya tertarik tanya ketersediaan ${room.label} (${room.type}, estimasi ${fmtIDR(room.price)}/bln) dari website 3D Kos.`
+    : room && room.isGym
+      ? `Halo admin ${prop.name}, saya ingin tanya fasilitas Private Fitness Studio & kamar yang tersedia.`
+      : `Halo admin ${prop.name}, saya ingin tanya info kamar kosong dan jadwal survei di Tebet Barat.`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
+};
+const showToast = (msg, ms = 3200) => {
+  const el = $("toastMsg");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), ms);
+};
+
+/* ============================================================================
+ *  THREE.JS ENGINE (Lightweight, Procedural, Render-On-Demand)
+ * ========================================================================== */
+let scene, camera, renderer, rootGroup, raycaster, pointer;
+let buildingGroup, roofGroup, facadeGroup, floorGroups = { 1: null, 2: null };
+let roomMeshes = [];         // clickable hit meshes & highlight rims
+let labelAnchors = [];       // { room, pos: THREE.Vector3, el: HTMLElement }
+let textures = {};
+let animFrameId = null;
+let needsRender = true;
+let camTween = null;
+
+// Custom lightweight orbit camera state
+const orbit = {
+  theta: 0.62, phi: 1.18, radius: 22,
+  targetTheta: 0.62, targetPhi: 1.18, targetRadius: 22,
+  look: { x: 0, y: 2.8, z: 0 },
+  targetLook: { x: 0, y: 2.8, z: 0 },
+  dragging: false,
+  pointers: new Map(),
+  lastDist: 0,
+  movedDist: 0,
+  lastX: 0, lastY: 0
+};
+
+function makeCanvasTexture(drawFn, size = 128, repeatX = 1, repeatY = 1) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  drawFn(ctx, size);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+function initSharedTextures() {
+  textures.tile = makeCanvasTexture((ctx, s) => {
+    ctx.fillStyle = "#eceae3";
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = "#d5d1c6";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, s / 2, s / 2);
+    ctx.strokeRect(s / 2, 0, s / 2, s / 2);
+    ctx.strokeRect(0, s / 2, s / 2, s / 2);
+    ctx.strokeRect(s / 2, s / 2, s / 2, s / 2);
+  }, 128, 3, 3);
+
+  textures.wood = makeCanvasTexture((ctx, s) => {
+    ctx.fillStyle = "#b08458";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.05)";
+      ctx.fillRect(0, i * (s / 8), s, s / 8 - 1);
+    }
+  }, 128, 2, 2);
+
+  textures.gym = makeCanvasTexture((ctx, s) => {
+    ctx.fillStyle = "#333840";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "#3e454f";
+    for (let i = 0; i < 64; i++) {
+      const x = (i * 37) % s, y = (i * 53) % s;
+      ctx.fillRect(x, y, 3, 3);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.strokeRect(1, 1, s - 2, s - 2);
+  }, 128, 4, 3);
+
+  textures.road = makeCanvasTexture((ctx, s) => {
+    ctx.fillStyle = "#4b5563";
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    for (let i = 0; i < 90; i++) {
+      ctx.fillRect((i * 29) % s, (i * 61) % s, 2, 2);
+    }
+  }, 128, 6, 2);
+}
+
+function makeSignTexture(text, bg, fg) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 96;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 96);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 244, 84);
+  ctx.fillStyle = fg;
+  ctx.font = "bold 46px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 128, 50);
+  return new THREE.CanvasTexture(c);
+}
+
+function requestRender() {
+  needsRender = true;
+  if (!animFrameId && state.webglOk) {
+    animFrameId = requestAnimationFrame(renderTick);
+  }
+}
+
+function initThree() {
+  if (!window.THREE) return false;
+  const canvas = $("canvas3d");
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: state.quality === "std",
+      alpha: true,
+      powerPreference: "low-power"
+    });
+  } catch (err) {
+    return false;
+  }
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdceaf4);
+  scene.fog = new THREE.Fog(0xdceaf4, 34, 70);
+
+  camera = new THREE.PerspectiveCamera(42, 1, 0.2, 120);
+  raycaster = new THREE.Raycaster();
+  pointer = new THREE.Vector2();
+
+  // Lightweight 2-light setup (no shadow maps = huge FPS win on low-end GPUs)
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8ea392, 0.92);
+  hemi.position.set(0, 20, 0);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xfff6e5, 0.72);
+  sun.position.set(14, 24, 18);
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0xcbe0ff, 0.28);
+  fill.position.set(-14, 10, -10);
+  scene.add(fill);
+
+  initSharedTextures();
+  rootGroup = new THREE.Group();
+  scene.add(rootGroup);
+
+  applyQualitySettings();
+  handleResize();
+  bindCanvasEvents(canvas);
+
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    state.webglOk = false;
+    setMode("2d");
+    showToast("3D paused by device memory — switched to lightweight 2D floor plan.");
+  });
+
+  state.webglOk = true;
+  return true;
+}
+
+function applyQualitySettings() {
+  if (!renderer) return;
+  const dpr = state.quality === "std" ? Math.min(window.devicePixelRatio || 1, 1.75) : 1;
+  renderer.setPixelRatio(dpr);
+  handleResize();
+  requestRender();
+}
+
+function handleResize() {
+  if (!renderer || !camera) return;
+  const vp = $("viewport");
+  const w = vp.clientWidth || 320;
+  const h = vp.clientHeight || 400;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+  requestRender();
+}
+
+/* Helper mesh builders */
+function box(w, h, d, mat, x = 0, y = 0, z = 0, parent = null) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  if (parent) parent.add(m);
+  return m;
+}
+function cyl(rt, rb, h, seg, mat, x = 0, y = 0, z = 0, parent = null) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  if (parent) parent.add(m);
+  return m;
+}
+
+function disposeGroup(grp) {
+  if (!grp) return;
+  grp.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+      else o.material.dispose();
+    }
+  });
+}
+
+/* Build complete procedural 3D Kos building */
+function buildPropertyScene() {
+  if (!state.webglOk) return;
+  if (buildingGroup) {
+    rootGroup.remove(buildingGroup);
+    disposeGroup(buildingGroup);
+  }
+  buildingGroup = new THREE.Group();
+  rootGroup.add(buildingGroup);
+  roomMeshes = [];
+  labelAnchors = [];
+  $("labelsLayer").innerHTML = "";
+
+  const prop = getProp();
+  const { w: W, d: D, floorH: FH } = prop.footprint;
+  const st = prop.style;
+
+  const matWall = new THREE.MeshLambertMaterial({ color: st.wall });
+  const matInnerWall = new THREE.MeshLambertMaterial({ color: 0xf7f5f0 });
+  const matTrim = new THREE.MeshLambertMaterial({ color: st.trim });
+  const matAccent = new THREE.MeshLambertMaterial({ color: st.accent });
+  const matWood = new THREE.MeshLambertMaterial({ map: textures.wood, color: st.wood });
+  const matRoof = new THREE.MeshLambertMaterial({ color: st.roof });
+  const matGlass = new THREE.MeshLambertMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.48 });
+  const matDark = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const matGrass = new THREE.MeshLambertMaterial({ color: 0x86a873 });
+  const matSidewalk = new THREE.MeshLambertMaterial({ color: 0xd1d5db });
+  const matRoad = new THREE.MeshLambertMaterial({ map: textures.road });
+  const matTile = new THREE.MeshLambertMaterial({ map: textures.tile });
+  const matGymFloor = new THREE.MeshLambertMaterial({ map: textures.gym });
+
+  // Ground, lawn, soft contact shadow, sidewalk, road
+  box(38, 0.2, 34, matGrass, 0, -0.15, 1.5, buildingGroup);
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.14 });
+  box(W + 2.4, 0.02, D + 4.4, shadowMat, 0.2, -0.02, 1.0, buildingGroup);
+  // Carport concrete apron
+  box(W + 1.2, 0.06, 4.4, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), 0, 0.0, D / 2 + 2.1, buildingGroup);
+  // Sidewalk & Tebet lane
+  box(36, 0.08, 1.4, matSidewalk, 0, 0.01, D / 2 + 4.9, buildingGroup);
+  box(38, 0.04, 4.4, matRoad, 0, -0.03, D / 2 + 7.8, buildingGroup);
+  // Dashed lane mark
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+  for (let i = -14; i <= 14; i += 4.5) {
+    box(2.0, 0.05, 0.18, lineMat, i, -0.01, D / 2 + 7.8, buildingGroup);
+  }
+
+  // Stylized potted tropical trees flanking the building
+  const treeCoords = [[-W / 2 - 2.3, D / 2 - 0.5], [W / 2 + 2.2, D / 2 + 0.2], [-W / 2 - 2.0, -D / 2 + 1.2]];
+  treeCoords.forEach(([tx, tz]) => {
+    cyl(0.18, 0.24, 1.9, 6, new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), tx, 0.95, tz, buildingGroup);
+    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), new THREE.MeshLambertMaterial({ color: 0x4d7c4f }));
+    leaf.position.set(tx, 2.35, tz);
+    buildingGroup.add(leaf);
+  });
+
+  // Low perimeter fence & gate (part of building ground)
+  box(3.4, 1.2, 0.18, matWall, -W / 2 + 1.1, 0.6, D / 2 + 4.1, buildingGroup);
+  box(3.4, 1.2, 0.18, matWall, W / 2 - 1.1, 0.6, D / 2 + 4.1, buildingGroup);
+  // Sliding gate slats
+  for (let gx = -2.2; gx <= 2.2; gx += 0.42) {
+    box(0.1, 1.15, 0.08, matTrim, gx, 0.6, D / 2 + 4.1, buildingGroup);
+  }
+  box(4.8, 0.1, 0.12, matTrim, 0, 1.15, D / 2 + 4.1, buildingGroup);
+
+  // Two stylized motorbikes parked in carport (classic Jakarta kos vibe)
+  function addScooter(sx, sz, color) {
+    const g = new THREE.Group();
+    const body = new THREE.MeshLambertMaterial({ color });
+    const tire = new THREE.MeshLambertMaterial({ color: 0x111827 });
+    box(0.45, 0.55, 1.25, body, 0, 0.48, 0, g);
+    box(0.42, 0.12, 0.72, matDark, 0, 0.78, -0.1, g);
+    box(0.42, 0.62, 0.18, body, 0, 0.76, 0.52, g);
+    box(0.75, 0.06, 0.06, matTrim, 0, 1.08, 0.48, g);
+    cyl(0.24, 0.24, 0.16, 8, tire, 0, 0.24, 0.46, g).rotation.z = Math.PI / 2;
+    cyl(0.24, 0.24, 0.16, 8, tire, 0, 0.24, -0.46, g).rotation.z = Math.PI / 2;
+    g.position.set(sx, 0, sz);
+    g.rotation.y = 0.12;
+    buildingGroup.add(g);
+  }
+  addScooter(2.3, D / 2 + 2.0, 0x0f766e);
+  addScooter(3.5, D / 2 + 2.1, 0xc2410c);
+
+  // Floor 1 & Floor 2 groups
+  floorGroups[1] = new THREE.Group();
+  floorGroups[2] = new THREE.Group();
+  buildingGroup.add(floorGroups[1]);
+  buildingGroup.add(floorGroups[2]);
+
+  // Floor slabs
+  box(W, 0.18, D, matTile, 0, 0.09, 0, floorGroups[1]);
+  box(W, 0.18, D, matTile, 0, FH + 0.09, 0, floorGroups[2]);
+
+  // Rear & side permanent exterior cutaway half-walls (low enough to peek in during Stage 2)
+  const backH = FH - 0.1;
+  box(W, backH, 0.22, matWall, 0, 0.18 + backH / 2, -D / 2 + 0.11, floorGroups[1]);
+  box(0.22, backH, D, matWall, -W / 2 + 0.11, 0.18 + backH / 2, 0, floorGroups[1]);
+  box(0.22, backH, D, matWall, W / 2 - 0.11, 0.18 + backH / 2, 0, floorGroups[1]);
+
+  box(W, backH, 0.22, matWall, 0, FH + 0.18 + backH / 2, -D / 2 + 0.11, floorGroups[2]);
+  box(0.22, backH, D, matWall, -W / 2 + 0.11, FH + 0.18 + backH / 2, 0, floorGroups[2]);
+  box(0.22, backH, D, matWall, W / 2 - 0.11, FH + 0.18 + backH / 2, 0, floorGroups[2]);
+
+  // Staircase connecting Floor 1 and Floor 2 on the right edge
+  const stairX = W / 2 - 1.15;
+  for (let s = 0; s < 10; s++) {
+    box(1.3, 0.22, 0.42, matWood, stairX, 0.25 + s * 0.30, 3.0 - s * 0.38, floorGroups[1]);
+  }
+
+  // Build every Room / Facility
+  prop.rooms.forEach((room) => {
+    const grp = floorGroups[room.floor];
+    const baseY = (room.floor - 1) * FH + 0.18;
+
+    // Floor color coding pad
+    let padColor = 0xdff2ef; // available tint
+    if (room.status === "occupied") padColor = 0xdbe2ea;
+    if (room.status === "facility") padColor = room.isGym ? 0x3b4048 : 0xefeadd;
+
+    const padMat = room.isGym
+      ? matGymFloor.clone()
+      : new THREE.MeshLambertMaterial({ color: padColor });
+    const pad = box(room.w - 0.16, 0.05, room.d - 0.16, padMat, room.x, baseY + 0.03, room.z, grp);
+    pad.userData = { roomId: room.id };
+    roomMeshes.push(pad);
+
+    // Subtle colored border frame so status pops instantly from above
+    const borderColor = room.status === "available" ? 0x0f766e : room.status === "occupied" ? 0x64748b : (room.isGym ? 0xd97706 : 0xa8a29e);
+    const rimMat = new THREE.MeshBasicMaterial({ color: borderColor });
+    box(room.w, 0.07, 0.1, rimMat, room.x, baseY + 0.05, room.z + room.d / 2 - 0.05, grp);
+    box(room.w, 0.07, 0.1, rimMat, room.x, baseY + 0.05, room.z - room.d / 2 + 0.05, grp);
+    box(0.1, 0.07, room.d, rimMat, room.x - room.w / 2 + 0.05, baseY + 0.05, room.z, grp);
+    box(0.1, 0.07, room.d, rimMat, room.x + room.w / 2 - 0.05, baseY + 0.05, room.z, grp);
+
+    // Low interior partition walls (allows great dolls-house visibility!)
+    const pwH = room.isLobby ? 0.45 : 1.55;
+    box(room.w, pwH, 0.12, matInnerWall, room.x, baseY + pwH / 2, room.z - room.d / 2, grp);
+    box(0.12, pwH, room.d, matInnerWall, room.x - room.w / 2, baseY + pwH / 2, room.z, grp);
+    box(0.12, pwH, room.d, matInnerWall, room.x + room.w / 2, baseY + pwH / 2, room.z, grp);
+
+    // Invisible click hitbox volume covering the room area
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hit = box(room.w - 0.1, 1.4, room.d - 0.1, hitMat, room.x, baseY + 0.72, room.z, grp);
+    hit.userData = { roomId: room.id };
+    roomMeshes.push(hit);
+
+    // Selection highlight overlay (shown only when selected)
+    const selGlow = box(
+      room.w - 0.08, 0.09, room.d - 0.08,
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.35 }),
+      room.x, baseY + 0.08, room.z, grp
+    );
+    selGlow.visible = false;
+    selGlow.userData = { isHighlight: true, roomId: room.id };
+    roomMeshes.push(selGlow);
+
+    // Interior furniture per room type
+    if (room.isGym) {
+      // Private Fitness Studio: squat rack, bench, dumbbell rack, treadmill, wall mirror!
+      const steel = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+      const plate = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+      // Squat rack
+      box(0.1, 2.0, 0.1, steel, room.x - 2.1, baseY + 1.0, room.z - 1.2, grp);
+      box(0.1, 2.0, 0.1, steel, room.x - 0.9, baseY + 1.0, room.z - 1.2, grp);
+      box(1.3, 0.1, 0.1, steel, room.x - 1.5, baseY + 1.95, room.z - 1.2, grp);
+      // Barbell + orange plates
+      cyl(0.03, 0.03, 2.0, 6, new THREE.MeshLambertMaterial({ color: 0x9ca3af }), room.x - 1.5, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
+      cyl(0.24, 0.24, 0.08, 10, plate, room.x - 2.35, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
+      cyl(0.24, 0.24, 0.08, 10, plate, room.x - 0.65, baseY + 1.15, room.z - 1.0, grp).rotation.z = Math.PI / 2;
+      // Weight bench
+      box(0.45, 0.12, 1.3, matDark, room.x - 1.5, baseY + 0.45, room.z + 0.2, grp);
+      box(0.12, 0.42, 0.9, steel, room.x - 1.5, baseY + 0.22, room.z + 0.2, grp);
+      // Dumbbell rack
+      box(1.6, 0.55, 0.42, steel, room.x + 1.0, baseY + 0.28, room.z - 1.2, grp);
+      for (let d = -0.55; d <= 0.55; d += 0.36) {
+        box(0.22, 0.16, 0.28, plate, room.x + 1.0 + d, baseY + 0.62, room.z - 1.2, grp);
+      }
+      // Treadmill
+      box(0.82, 0.16, 1.75, matDark, room.x + 2.0, baseY + 0.14, room.z + 0.5, grp);
+      box(0.08, 1.15, 0.08, steel, room.x + 1.65, baseY + 0.68, room.z - 0.15, grp);
+      box(0.08, 1.15, 0.08, steel, room.x + 2.35, baseY + 0.68, room.z - 0.15, grp);
+      box(0.82, 0.22, 0.28, steel, room.x + 2.0, baseY + 1.2, room.z - 0.18, grp);
+      // Wall AC + Mirror hint
+      box(0.95, 0.32, 0.22, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x + 0.3, baseY + 1.35, room.z - room.d / 2 + 0.18, grp);
+    } else if (room.isLobby) {
+      // Shared fridge, sofa bench, washing machine
+      box(0.82, 1.5, 0.72, new THREE.MeshLambertMaterial({ color: 0xdbeafe }), room.x - 2.6, baseY + 0.76, room.z - 1.0, grp); // Fridge
+      box(0.72, 0.9, 0.72, new THREE.MeshLambertMaterial({ color: 0xf8fafc }), room.x - 1.6, baseY + 0.46, room.z - 1.0, grp); // Washing machine
+      cyl(0.22, 0.22, 0.06, 10, matTrim, room.x - 1.6, baseY + 0.48, room.z - 0.62, grp).rotation.x = Math.PI / 2;
+      // Waiting sofa
+      box(2.1, 0.4, 0.85, matAccent, room.x + 1.2, baseY + 0.24, room.z + 0.4, grp);
+      box(2.1, 0.65, 0.2, matAccent, room.x + 1.2, baseY + 0.56, room.z + 0.75, grp);
+    } else {
+      // Standard Kos Room furniture: bed, pillow, blanket, desk, chair, wardrobe, AC, bathroom corner
+      const bedW = Math.min(1.35, room.w * 0.4);
+      const bedD = Math.min(1.95, room.d * 0.56);
+      const bedX = room.x - room.w / 2 + bedW / 2 + 0.24;
+      const bedZ = room.z - room.d / 2 + bedD / 2 + 0.25;
+      box(bedW, 0.38, bedD, matWood, bedX, baseY + 0.22, bedZ, grp);
+      box(bedW - 0.08, 0.2, bedD - 0.1, new THREE.MeshLambertMaterial({ color: 0xffffff }), bedX, baseY + 0.45, bedZ, grp);
+      const sheetColor = room.status === "available" ? 0x0f766e : 0x64748b;
+      box(bedW - 0.06, 0.1, bedD * 0.58, new THREE.MeshLambertMaterial({ color: sheetColor }), bedX, baseY + 0.52, bedZ + bedD * 0.18, grp);
+      box(bedW * 0.55, 0.12, 0.34, new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }), bedX, baseY + 0.57, bedZ - bedD * 0.33, grp);
+
+      // Wardrobe
+      const wX = room.x + room.w / 2 - 0.48;
+      const wZ = room.z - room.d / 2 + 0.42;
+      box(0.68, 1.38, 0.52, matWood, wX, baseY + 0.72, wZ, grp);
+
+      // Study Desk & Chair
+      const dX = room.x + room.w / 2 - 0.55;
+      const dZ = room.z + room.d / 2 - 0.9;
+      box(0.62, 0.07, 1.05, new THREE.MeshLambertMaterial({ color: 0xe2d5c1 }), dX, baseY + 0.72, dZ, grp);
+      box(0.06, 0.7, 0.95, matTrim, dX + 0.24, baseY + 0.36, dZ, grp);
+      box(0.38, 0.42, 0.38, matTrim, dX - 0.55, baseY + 0.24, dZ, grp);
+
+      // Small bathroom divider + sitting toilet
+      box(0.9, 0.9, 0.08, new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }), room.x - room.w / 2 + 0.52, baseY + 0.48, room.z + room.d / 2 - 1.0, grp);
+      box(0.4, 0.42, 0.52, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x - room.w / 2 + 0.42, baseY + 0.24, room.z + room.d / 2 - 0.45, grp);
+
+      // AC unit if included
+      if (room.hasAC) {
+        box(0.75, 0.26, 0.18, new THREE.MeshLambertMaterial({ color: 0xffffff }), room.x, baseY + 1.3, room.z - room.d / 2 + 0.15, grp);
+      }
+    }
+
+    // Create 2D floating HTML label synced in render loop
+    const lbl = document.createElement("button");
+    lbl.type = "button";
+    lbl.className = `room-label ${room.status}`;
+    lbl.innerHTML = `${room.code}${room.status === "facility" ? "" : `<span class="sub">${room.status === "available" ? Math.round(room.price / 1000) + "rb" : "Full"}</span>`}`;
+    lbl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectRoom(room.id, true);
+    });
+    $("labelsLayer").appendChild(lbl);
+    labelAnchors.push({
+      room,
+      pos: new THREE.Vector3(room.x, baseY + 1.72, room.z),
+      el: lbl
+    });
+  });
+
+  // STAGE 1 FULL EXTERIOR FACADE (hidden when entering Stage 2/3 so you see right inside!)
+  facadeGroup = new THREE.Group();
+  buildingGroup.add(facadeGroup);
+
+  const totalH = FH * 2;
+  // Front wall shell leaving stylish window / gym glass openings
+  box(W, FH, 0.26, matWall, 0, FH / 2 + 0.05, D / 2, facadeGroup);
+  box(W, FH, 0.26, matWall, 0, FH + FH / 2 + 0.05, D / 2, facadeGroup);
+  // Decorative side finish walls to complete full box look in Stage 1
+  box(0.24, totalH, D, matWall, -W / 2, totalH / 2 + 0.05, 0, facadeGroup);
+  box(0.24, totalH, D, matWall, W / 2, totalH / 2 + 0.05, 0, facadeGroup);
+
+  // Carport front canopy extending forward
+  box(W + 0.8, 0.24, 3.3, matTrim, 0, FH + 0.05, D / 2 + 1.65, facadeGroup);
+  box(0.22, FH, 0.22, matTrim, -W / 2 + 0.3, FH / 2, D / 2 + 3.05, facadeGroup);
+  box(0.22, FH, 0.22, matTrim, W / 2 - 0.3, FH / 2, D / 2 + 3.05, facadeGroup);
+
+  // Floor 1 entrance door or Gym glass storefront!
+  if (prop.id === "kos2") {
+    // Glass storefront for Private Fitness Studio!
+    box(5.8, 2.35, 0.14, matGlass, -2.0, 1.25, D / 2 + 0.12, facadeGroup);
+    box(6.0, 0.14, 0.22, matTrim, -2.0, 2.45, D / 2 + 0.12, facadeGroup);
+    box(0.14, 2.4, 0.22, matTrim, -2.0, 1.25, D / 2 + 0.12, facadeGroup);
+    // Warm glow interior silhouette behind glass
+    box(5.4, 2.1, 0.08, new THREE.MeshBasicMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.28 }), -2.0, 1.2, D / 2 + 0.08, facadeGroup);
+    // Wooden main door on right side
+    box(1.3, 2.35, 0.18, matWood, 3.6, 1.22, D / 2 + 0.12, facadeGroup);
+  } else {
+    // Modern teak door + front windows for Kos 1 (E3Z 2.0)
+    box(1.5, 2.35, 0.18, matWood, -3.5, 1.22, D / 2 + 0.12, facadeGroup);
+    box(2.1, 1.35, 0.14, matGlass, 0.2, 1.45, D / 2 + 0.12, facadeGroup);
+    box(2.1, 1.35, 0.14, matGlass, 3.4, 1.45, D / 2 + 0.12, facadeGroup);
+  }
+
+  // Floor 2 architectural wooden slat louver accents & balcony railing
+  box(W - 0.6, 0.18, 1.5, matTrim, 0, FH + 0.12, D / 2 + 0.72, facadeGroup);
+  box(W - 0.8, 1.0, 0.08, matGlass, 0, FH + 0.68, D / 2 + 1.42, facadeGroup);
+  box(W - 0.6, 0.08, 0.12, matTrim, 0, FH + 1.2, D / 2 + 1.42, facadeGroup);
+
+  for (let i = 0; i < 6; i++) {
+    box(0.14, FH - 0.35, 0.24, matWood, -W / 2 + 0.9 + i * 0.45, FH + FH / 2, D / 2 + 0.18, facadeGroup);
+  }
+  // Upstairs bedroom windows
+  box(2.2, 1.45, 0.14, matGlass, 0.2, FH + 1.6, D / 2 + 0.12, facadeGroup);
+  box(2.2, 1.45, 0.14, matGlass, 3.6, FH + 1.6, D / 2 + 0.12, facadeGroup);
+
+  // Exterior Brand Signage Box
+  const signTex = makeSignTexture(prop.signText, prop.id === "kos2" ? "#1e293b" : "#0f766e", "#ffffff");
+  box(3.0, 1.1, 0.18, new THREE.MeshBasicMaterial({ map: signTex }), -W / 2 + 1.9, FH + 2.25, D / 2 + 0.24, facadeGroup);
+
+  // Roof Cap Group (animated off in Stage 2/3)
+  roofGroup = new THREE.Group();
+  buildingGroup.add(roofGroup);
+  box(W + 1.1, 0.42, D + 1.1, matRoof, 0, totalH + 0.22, 0, roofGroup);
+  // Modern raised parapet + solar/water-tank silhouette (iconic Jakarta kos roof!)
+  box(W + 0.9, 0.55, 0.28, matAccent, 0, totalH + 0.62, D / 2 + 0.35, roofGroup);
+  cyl(0.65, 0.65, 1.2, 10, new THREE.MeshLambertMaterial({ color: 0xf97316 }), W / 2 - 2.0, totalH + 1.0, -D / 2 + 1.6, roofGroup);
+
+  applyVisibilityAndHighlights();
+  applyStageCamera(state.stage, false);
+}
+
+/* Show/hide exterior facade, roof, floors, and room labels by stage */
+function applyVisibilityAndHighlights() {
+  if (!state.webglOk || !buildingGroup) return;
+  const inBuilding = state.stage === "building";
+  facadeGroup.visible = inBuilding;
+  roofGroup.visible = inBuilding;
+
+  if (inBuilding) {
+    floorGroups[1].visible = true;
+    floorGroups[2].visible = true;
+  } else {
+    floorGroups[1].visible = state.floor === "all" || state.floor === "1";
+    floorGroups[2].visible = state.floor === "all" || state.floor === "2";
+  }
+
+  // Highlight selected room
+  roomMeshes.forEach(m => {
+    if (m.userData && m.userData.isHighlight) {
+      m.visible = !inBuilding && m.userData.roomId === state.selectedRoomId;
+    }
+  });
+
+  // Sync HTML labels visibility
+  labelAnchors.forEach(({ room, el }) => {
+    if (inBuilding) {
+      el.style.display = "none";
+      return;
+    }
+    const floorMatch = state.floor === "all" || String(room.floor) === state.floor;
+    const availMatch = !state.availableOnly || room.status === "available";
+    if (!floorMatch || !availMatch) {
+      el.style.display = "none";
+      return;
+    }
+    el.classList.toggle("selected", room.id === state.selectedRoomId);
+    el.style.display = "block";
+  });
+
+  requestRender();
+}
+
+function tweenOrbitTo(theta, phi, radius, lx, ly, lz, instant = false) {
+  if (instant) {
+    camTween = null;
+    orbit.theta = orbit.targetTheta = theta;
+    orbit.phi = orbit.targetPhi = phi;
+    orbit.radius = orbit.targetRadius = radius;
+    orbit.look.x = orbit.targetLook.x = lx;
+    orbit.look.y = orbit.targetLook.y = ly;
+    orbit.look.z = orbit.targetLook.z = lz;
+    requestRender();
+    return;
+  }
+  camTween = {
+    t0: performance.now(),
+    dur: 650,
+    from: {
+      theta: orbit.theta, phi: orbit.phi, radius: orbit.radius,
+      lx: orbit.look.x, ly: orbit.look.y, lz: orbit.look.z
+    },
+    to: { theta, phi, radius, lx, ly, lz }
+  };
+  orbit.targetTheta = theta;
+  orbit.targetPhi = phi;
+  orbit.targetRadius = radius;
+  orbit.targetLook = { x: lx, y: ly, z: lz };
+  requestRender();
+}
+
+function applyStageCamera(stage, animate = true) {
+  if (!state.webglOk) return;
+  const prop = getProp();
+  const isMobile = window.innerWidth < 860;
+  if (stage === "building") {
+    tweenOrbitTo(0.46, 1.24, isMobile ? 28 : 23, 0, 2.8, 1.2, !animate);
+  } else if (stage === "inside") {
+    const focusY = state.floor === "2" ? prop.footprint.floorH + 1.0 : state.floor === "1" ? 1.1 : 2.3;
+    tweenOrbitTo(0.58, 0.88, isMobile ? 24 : 19, 0, focusY, 0, !animate);
+  } else if (stage === "room") {
+    const room = getRoom(state.selectedRoomId) || prop.rooms.find(r => r.status === "available") || prop.rooms[0];
+    if (room) {
+      const baseY = (room.floor - 1) * prop.footprint.floorH + 0.9;
+      tweenOrbitTo(0.32, 0.96, isMobile ? 9.8 : 8.2, room.x, baseY, room.z, !animate);
+    }
+  }
+}
+
+function updateCameraFromOrbit() {
+  const sinPhi = Math.sin(orbit.phi);
+  camera.position.set(
+    orbit.look.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+    orbit.look.y + orbit.radius * Math.cos(orbit.phi),
+    orbit.look.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+  );
+  camera.lookAt(orbit.look.x, orbit.look.y, orbit.look.z);
+}
+
+function updateProjectedLabels() {
+  if (state.stage === "building" || state.mode !== "3d") return;
+  const vp = $("viewport");
+  const w = vp.clientWidth, h = vp.clientHeight;
+  const v = new THREE.Vector3();
+  labelAnchors.forEach(({ room, pos, el }) => {
+    if (el.style.display === "none") return;
+    v.copy(pos).project(camera);
+    if (v.z > 1 || v.z < -1) {
+      el.style.opacity = "0";
+      return;
+    }
+    el.style.opacity = "1";
+    const x = (v.x * 0.5 + 0.5) * w;
+    const y = (-v.y * 0.5 + 0.5) * h;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+  });
+}
+
+function renderTick(now) {
+  animFrameId = null;
+  let keepGoing = false;
+
+  if (camTween) {
+    const raw = Math.min(1, (now - camTween.t0) / camTween.dur);
+    const k = 1 - Math.pow(1 - raw, 3); // easeOutCubic
+    orbit.theta = camTween.from.theta + (camTween.to.theta - camTween.from.theta) * k;
+    orbit.phi = camTween.from.phi + (camTween.to.phi - camTween.from.phi) * k;
+    orbit.radius = camTween.from.radius + (camTween.to.radius - camTween.from.radius) * k;
+    orbit.look.x = camTween.from.lx + (camTween.to.lx - camTween.from.lx) * k;
+    orbit.look.y = camTween.from.ly + (camTween.to.ly - camTween.from.ly) * k;
+    orbit.look.z = camTween.from.lz + (camTween.to.lz - camTween.from.lz) * k;
+    if (raw >= 1) camTween = null;
+    else keepGoing = true;
+    needsRender = true;
+  } else {
+    // Soft damping after manual drag/zoom
+    const d = 0.22;
+    const delta =
+      Math.abs(orbit.targetTheta - orbit.theta) +
+      Math.abs(orbit.targetPhi - orbit.phi) +
+      Math.abs(orbit.targetRadius - orbit.radius);
+    if (delta > 0.002) {
+      orbit.theta += (orbit.targetTheta - orbit.theta) * d;
+      orbit.phi += (orbit.targetPhi - orbit.phi) * d;
+      orbit.radius += (orbit.targetRadius - orbit.radius) * d;
+      keepGoing = true;
+      needsRender = true;
+    }
+  }
+
+  if (needsRender && state.webglOk && state.mode === "3d") {
+    updateCameraFromOrbit();
+    renderer.render(scene, camera);
+    updateProjectedLabels();
+    needsRender = false;
+  }
+
+  if (keepGoing) {
+    animFrameId = requestAnimationFrame(renderTick);
+  }
+}
+
+/* Pointer & Touch Orbit + Tap Picking */
+function bindCanvasEvents(canvas) {
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    camTween = null;
+    stopWalkTour();
+    orbit.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (orbit.pointers.size === 1) {
+      orbit.dragging = true;
+      orbit.lastX = e.clientX;
+      orbit.lastY = e.clientY;
+      orbit.movedDist = 0;
+    } else if (orbit.pointers.size === 2) {
+      const pts = [...orbit.pointers.values()];
+      orbit.lastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!orbit.pointers.has(e.pointerId)) return;
+    orbit.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (orbit.pointers.size === 1 && orbit.dragging) {
+      const dx = e.clientX - orbit.lastX;
+      const dy = e.clientY - orbit.lastY;
+      orbit.movedDist += Math.abs(dx) + Math.abs(dy);
+      orbit.lastX = e.clientX;
+      orbit.lastY = e.clientY;
+      orbit.targetTheta -= dx * 0.0075;
+      orbit.targetPhi = Math.max(0.32, Math.min(1.48, orbit.targetPhi - dy * 0.0075));
+      requestRender();
+    } else if (orbit.pointers.size === 2) {
+      const pts = [...orbit.pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const diff = orbit.lastDist - dist;
+      orbit.lastDist = dist;
+      orbit.targetRadius = Math.max(5.5, Math.min(36, orbit.targetRadius + diff * 0.055));
+      requestRender();
+    }
+  });
+
+  const endPtr = (e) => {
+    const wasTap = orbit.pointers.size === 1 && orbit.movedDist < 7;
+    orbit.pointers.delete(e.pointerId);
+    if (orbit.pointers.size === 0) orbit.dragging = false;
+    if (wasTap) handleCanvasTap(e.clientX, e.clientY);
+  };
+  canvas.addEventListener("pointerup", endPtr);
+  canvas.addEventListener("pointercancel", endPtr);
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camTween = null;
+    orbit.targetRadius = Math.max(5.5, Math.min(36, orbit.targetRadius + e.deltaY * 0.015));
+    requestRender();
+  }, { passive: false });
+}
+
+function handleCanvasTap(clientX, clientY) {
+  if (!state.webglOk) return;
+  if (state.stage === "building") {
+    // Tapping the building in Stage 1 smoothly enters Stage 2!
+    setStage("inside");
+    return;
+  }
+  const rect = $("canvas3d").getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+
+  // Only test visible room hit meshes
+  const hits = raycaster.intersectObjects(roomMeshes.filter(m => !m.userData.isHighlight && m.parent.visible), false);
+  if (hits.length > 0) {
+    const rid = hits[0].object.userData.roomId;
+    if (rid) selectRoom(rid, true);
+  }
+}
+
+/* ============================================================================
+ *  2D SVG INTERACTIVE BLUEPRINT FALLBACK
+ * ========================================================================== */
+function render2DPlan() {
+  const wrap = $("plan2dWrap");
+  const prop = getProp();
+  const floors = state.floor === "all" ? [2, 1] : [Number(state.floor)];
+  const { w: W, d: D } = prop.footprint;
+  const pad = 1.0;
+
+  wrap.innerHTML = floors.map(f => {
+    const rooms = prop.rooms.filter(r => r.floor === f);
+    const rects = rooms.map(r => {
+      const hidden = state.availableOnly && r.status !== "available";
+      const rx = (r.x - r.w / 2 + W / 2 + pad).toFixed(2);
+      const ry = (r.z - r.d / 2 + D / 2 + pad).toFixed(2);
+      const sel = r.id === state.selectedRoomId;
+      const fill = r.status === "available" ? "#ccfbf1" : r.status === "occupied" ? "#e2e8f0" : (r.isGym ? "#fef3c7" : "#f5f5f4");
+      const stroke = sel ? "#132030" : r.status === "available" ? "#0f766e" : r.status === "occupied" ? "#64748b" : "#b45309";
+      const subText = r.status === "facility" ? (r.isGym ? "Fitness Studio" : "Shared") : r.status === "available" ? fmtIDR(r.price) : "Occupied";
+      return `
+        <g class="plan-room" data-room="${r.id}" style="opacity:${hidden ? 0.25 : 1}">
+          <rect x="${rx}" y="${ry}" width="${r.w}" height="${r.d}" rx="0.28" fill="${fill}" stroke="${stroke}" stroke-width="${sel ? 0.2 : 0.1}" />
+          <text x="${(r.x + W / 2 + pad).toFixed(2)}" y="${(r.z + D / 2 + pad - 0.15).toFixed(2)}" text-anchor="middle" font-size="0.62" font-weight="800" fill="#132030">${r.code}</text>
+          <text x="${(r.x + W / 2 + pad).toFixed(2)}" y="${(r.z + D / 2 + pad + 0.48).toFixed(2)}" text-anchor="middle" font-size="0.38" font-weight="600" fill="#475569">${subText}</text>
+        </g>`;
+    }).join("");
+
+    return `
+      <div class="plan-floor-card">
+        <div class="plan-floor-head">
+          <span>${prop.shortName} · Floor ${f}</span>
+          <span style="font-size:11px;color:#5a6b7c;">${f === 1 ? "Front Entrance ↓" : "Balcony Front ↓"}</span>
+        </div>
+        <svg class="plan-svg" viewBox="0 0 ${(W + pad * 2).toFixed(1)} ${(D + pad * 2).toFixed(1)}" role="img" aria-label="Floor ${f} Blueprint">
+          <rect x="${pad}" y="${pad}" width="${W}" height="${D}" rx="0.35" fill="#f8fafc" stroke="#94a3b8" stroke-width="0.14" stroke-dasharray="0.3 0.2" />
+          ${rects}
+        </svg>
+      </div>`;
+  }).join("");
+
+  wrap.querySelectorAll(".plan-room").forEach(el => {
+    el.addEventListener("click", () => selectRoom(el.dataset.room, true));
+  });
+}
+
+/* ============================================================================
+ *  UI / SHEET RENDERING & STATE TRANSITIONS
+ * ========================================================================== */
+function renderSheet() {
+  const prop = getProp();
+  const room = state.selectedRoomId ? getRoom(state.selectedRoomId) : null;
+  const content = $("sheetContent");
+  const footer = $("sheetFooter");
+  const availCount = prop.rooms.filter(r => r.status === "available").length;
+  const totalRentable = prop.rooms.filter(r => r.status !== "facility").length;
+
+  if (room) {
+    const badgeClass = room.status === "available" ? "badge-available" : room.status === "occupied" ? "badge-occupied" : "badge-facility";
+    const statusText = room.status === "available" ? "Available (Sample)" : room.status === "occupied" ? "Occupied (Sample)" : "Facility";
+    content.innerHTML = `
+      <div class="badge-row">
+        <span class="badge ${badgeClass}">${statusText}</span>
+        <span class="badge badge-sample">Floor ${room.floor} · ${room.type}</span>
+      </div>
+      <div>
+        <h2 class="sheet-title">${room.label}</h2>
+        <p class="sheet-addr">${prop.name}</p>
+      </div>
+      ${room.status !== "facility" ? `
+      <div class="price-box">
+        <div>
+          <div class="price-main">${fmtIDR(room.price)}</div>
+          <div class="price-unit">per month · editable sample price</div>
+        </div>
+        <div style="text-align:right;font-size:11px;font-weight:700;color:#475569;">${room.size}</div>
+      </div>` : `
+      <div class="price-box" style="background:#fffbeb;border-color:#fde68a;">
+        <div>
+          <div class="price-main" style="color:#92400e;font-size:16px;">${room.isGym ? "Included Private Gym" : "Shared Building Area"}</div>
+          <div class="price-unit">${room.size}</div>
+        </div>
+      </div>`}
+      <p style="margin:0;font-size:12.5px;color:#334155;">${room.note}</p>
+      <div class="section-title">${room.isGym ? "Equipment & Details" : "Room Amenities"}</div>
+      <div class="amenity-list">${room.amenities.map(a => `<span class="amenity">${a}</span>`).join("")}</div>
+      <div class="link-row">
+        <a class="ext-link" href="${prop.mapsUrl}" target="_blank" rel="noopener">Open Google Maps</a>
+        <a class="ext-link" href="${DATA.instagramUrl}" target="_blank" rel="noopener">Instagram ${DATA.instagramHandle}</a>
+      </div>
+      <div class="info-note">Before publishing, edit this room's real price, dimensions &amp; availability in <code>DATA.properties.${prop.id}.rooms</code> inside <code>index.html</code>.</div>
+    `;
+    footer.innerHTML = `
+      <div class="nav-pair">
+        <button id="btnPrevRoom" type="button">← Prev Room</button>
+        <button id="btnNextRoom" type="button">Next Room →</button>
+      </div>
+      <a class="btn-wa" href="${waLink(prop, room)}" target="_blank" rel="noopener">WhatsApp Admin (${prop.phoneLabel.split(" ")[0]})</a>
+    `;
+    $("btnPrevRoom").onclick = () => stepRoom(-1);
+    $("btnNextRoom").onclick = () => stepRoom(1);
+  } else {
+    const rooms = getRoomsFiltered();
+    content.innerHTML = `
+      <div class="badge-row">
+        <span class="badge badge-rating">★ ${prop.rating}</span>
+        <span class="badge badge-available">${availCount} / ${totalRentable} Available (Sample)</span>
+      </div>
+      <div>
+        <h2 class="sheet-title">${prop.name}</h2>
+        <p class="sheet-addr">${prop.address}</p>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">WhatsApp / Phone</div>
+          <div class="meta-val">${prop.phoneLabel}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Listed Hours</div>
+          <div class="meta-val" style="font-size:11px;">${prop.hours}</div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><span class="chip-dot" style="background:#0f766e"></span>Available</span>
+        <span><span class="chip-dot" style="background:#64748b"></span>Occupied</span>
+        <span><span class="chip-dot" style="background:#b45309"></span>Facility / Gym</span>
+      </div>
+      <div class="section-title">Building Facilities</div>
+      <div class="amenity-list">${prop.sharedFacilities.map(f => `<span class="amenity">${f}</span>`).join("")}</div>
+      <div class="section-title">Tap Any Room to Zoom Inside</div>
+      <div class="room-list">
+        ${rooms.map(r => `
+          <button class="room-row ${r.id === state.selectedRoomId ? "selected" : ""}" data-rid="${r.id}" type="button">
+            <div>
+              <div class="room-row-title">${r.label} <span style="font-weight:600;color:#64748b;font-size:11px;">· F${r.floor}</span></div>
+              <div class="room-row-sub">${r.type} · ${r.size}</div>
+            </div>
+            <div class="room-row-price" style="color:${r.status === "occupied" ? "#64748b" : r.status === "facility" ? "#b45309" : "#0b5a54"}">
+              ${r.status === "facility" ? (r.isGym ? "GYM" : "Area") : r.status === "occupied" ? "Full" : fmtIDR(r.price)}
+            </div>
+          </button>`).join("")}
+      </div>
+      <div class="link-row">
+        <a class="ext-link" href="${prop.mapsUrl}" target="_blank" rel="noopener">Open Google Maps</a>
+        <a class="ext-link" href="${DATA.instagramUrl}" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    `;
+    content.querySelectorAll(".room-row").forEach(btn => {
+      btn.addEventListener("click", () => selectRoom(btn.dataset.rid, true));
+    });
+    footer.innerHTML = `
+      <a class="btn-wa" href="${waLink(prop, null)}" target="_blank" rel="noopener">Chat Admin on WhatsApp</a>
+    `;
+  }
+}
+
+function updateControlsUI() {
+  document.querySelectorAll(".prop-tab").forEach(b => b.classList.toggle("active", b.dataset.prop === state.propId));
+  document.querySelectorAll(".step-btn").forEach(b => b.classList.toggle("active", b.dataset.stage === state.stage));
+  document.querySelectorAll("#floorControls .chip").forEach(b => b.classList.toggle("active", b.dataset.floor === state.floor));
+  $("btnAvailOnly").classList.toggle("filter-on", state.availableOnly);
+  $("btnMode3D").classList.toggle("active", state.mode === "3d");
+  $("btnMode2D").classList.toggle("active", state.mode === "2d");
+  $("btnQLite").classList.toggle("active", state.quality === "lite");
+  $("btnQStd").classList.toggle("active", state.quality === "std");
+
+  // Stage-contextual CTA
+  const mainCta = $("btnMainCta");
+  const backBtn = $("btnBackStage");
+  if (state.stage === "building") {
+    mainCta.textContent = "Enter Building →";
+    backBtn.style.display = "none";
+    $("hudControls").style.display = "none";
+  } else if (state.stage === "inside") {
+    mainCta.textContent = "Inspect Room →";
+    backBtn.style.display = "inline-flex";
+    backBtn.textContent = "← Exterior";
+    $("hudControls").style.display = "flex";
+  } else {
+    mainCta.textContent = "Next Room →";
+    backBtn.style.display = "inline-flex";
+    backBtn.textContent = "← Inside View";
+    $("hudControls").style.display = "flex";
+  }
+
+  $("sheet").classList.toggle("collapsed", state.sheetCollapsed);
+  $("plan2d").classList.toggle("visible", state.mode === "2d");
+  $("labelsLayer").style.display = state.mode === "3d" ? "block" : "none";
+}
+
+function selectProperty(propId) {
+  stopWalkTour();
+  state.propId = propId;
+  state.stage = "building";
+  state.floor = "all";
+  state.selectedRoomId = null;
+  state.sheetCollapsed = true;
+  if (state.webglOk) buildPropertyScene();
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+}
+
+function setStage(stage) {
+  stopWalkTour();
+  state.stage = stage;
+  if (stage === "building") {
+    state.selectedRoomId = null;
+    state.sheetCollapsed = true;
+  } else if (stage === "inside") {
+    state.selectedRoomId = null;
+  } else if (stage === "room" && !state.selectedRoomId) {
+    const first = getProp().rooms.find(r => r.status === "available") || getProp().rooms[0];
+    if (first) {
+      state.selectedRoomId = first.id;
+      state.floor = String(first.floor);
+      state.sheetCollapsed = false;
+    }
+  }
+  applyVisibilityAndHighlights();
+  applyStageCamera(state.stage, true);
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+}
+
+function selectRoom(roomId, expandSheet = false) {
+  const room = getRoom(roomId);
+  if (!room) return;
+  state.selectedRoomId = room.id;
+  state.stage = "room";
+  state.floor = String(room.floor);
+  if (expandSheet) state.sheetCollapsed = false;
+  applyVisibilityAndHighlights();
+  applyStageCamera("room", true);
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+}
+
+function stepRoom(dir) {
+  const list = getProp().rooms;
+  if (!list.length) return;
+  const idx = list.findIndex(r => r.id === state.selectedRoomId);
+  const next = list[(idx + dir + list.length) % list.length];
+  selectRoom(next.id, false);
+}
+
+function setFloor(floor) {
+  state.floor = floor;
+  if (state.stage === "building") state.stage = "inside";
+  applyVisibilityAndHighlights();
+  if (state.stage === "inside") applyStageCamera("inside", true);
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+}
+
+function setMode(mode) {
+  if (mode === "3d" && !state.webglOk) {
+    showToast("WebGL 3D is unavailable on this browser/connection — staying on 2D floor plan.");
+    state.mode = "2d";
+  } else {
+    state.mode = mode;
+  }
+  updateControlsUI();
+  if (state.mode === "2d") render2DPlan();
+  else {
+    handleResize();
+    applyVisibilityAndHighlights();
+  }
+}
+
+function stopWalkTour() {
+  if (state.tourTimer) {
+    clearInterval(state.tourTimer);
+    state.tourTimer = null;
+    $("btnWalkTour").classList.remove("active");
+    $("btnWalkTour").textContent = "Walk Tour";
+  }
+}
+
+function toggleWalkTour() {
+  if (state.tourTimer) {
+    stopWalkTour();
+    return;
+  }
+  const prop = getProp();
+  const sequence = ["__building__", "__inside__", ...prop.rooms.map(r => r.id)];
+  state.tourIdx = 0;
+  $("btnWalkTour").classList.add("active");
+  $("btnWalkTour").textContent = "Stop Tour";
+
+  const advance = () => {
+    const token = sequence[state.tourIdx % sequence.length];
+    state.tourIdx++;
+    if (token === "__building__") {
+      state.stage = "building"; state.selectedRoomId = null;
+      applyVisibilityAndHighlights(); applyStageCamera("building", true);
+    } else if (token === "__inside__") {
+      state.stage = "inside"; state.floor = "all"; state.selectedRoomId = null;
+      applyVisibilityAndHighlights(); applyStageCamera("inside", true);
+    } else {
+      const r = getRoom(token);
+      if (r) {
+        state.selectedRoomId = r.id; state.stage = "room"; state.floor = String(r.floor);
+        applyVisibilityAndHighlights(); applyStageCamera("room", true);
+      }
+    }
+    renderSheet(); render2DPlan(); updateControlsUI();
+    $("btnWalkTour").classList.add("active");
+    $("btnWalkTour").textContent = "Stop Tour";
+  };
+  advance();
+  state.tourTimer = setInterval(advance, 3200);
+}
+
+/* ============================================================================
+ *  BOOT & DOM EVENT BINDINGS
+ * ========================================================================== */
+function bindUIEvents() {
+  document.querySelectorAll(".prop-tab").forEach(btn => {
+    btn.addEventListener("click", () => selectProperty(btn.dataset.prop));
+  });
+  document.querySelectorAll(".step-btn").forEach(btn => {
+    btn.addEventListener("click", () => setStage(btn.dataset.stage));
+  });
+  document.querySelectorAll("#floorControls .chip").forEach(btn => {
+    btn.addEventListener("click", () => setFloor(btn.dataset.floor));
+  });
+  $("btnAvailOnly").addEventListener("click", () => {
+    state.availableOnly = !state.availableOnly;
+    applyVisibilityAndHighlights();
+    render2DPlan();
+    renderSheet();
+    updateControlsUI();
+  });
+  $("btnWalkTour").addEventListener("click", toggleWalkTour);
+  $("btnResetCam").addEventListener("click", () => {
+    stopWalkTour();
+    applyStageCamera(state.stage, true);
+  });
+  $("btnMainCta").addEventListener("click", () => {
+    if (state.stage === "building") setStage("inside");
+    else if (state.stage === "inside") setStage("room");
+    else stepRoom(1);
+  });
+  $("btnBackStage").addEventListener("click", () => {
+    if (state.stage === "room") setStage("inside");
+    else setStage("building");
+  });
+  $("btnMode3D").addEventListener("click", () => setMode("3d"));
+  $("btnMode2D").addEventListener("click", () => setMode("2d"));
+  $("btnQLite").addEventListener("click", () => {
+    state.quality = "lite";
+    applyQualitySettings();
+    updateControlsUI();
+  });
+  $("btnQStd").addEventListener("click", () => {
+    state.quality = "std";
+    applyQualitySettings();
+    updateControlsUI();
+  });
+  $("sheetHandle").addEventListener("click", () => {
+    state.sheetCollapsed = !state.sheetCollapsed;
+    updateControlsUI();
+  });
+  $("closeBannerBtn").addEventListener("click", () => {
+    $("sampleBanner").style.display = "none";
+  });
+
+  window.addEventListener("resize", () => {
+    handleResize();
+    if (state.mode === "3d") requestRender();
+  });
+}
+
+function boot() {
+  bindUIEvents();
+  const ok = initThree();
+  if (ok) {
+    state.mode = "3d";
+    buildPropertyScene();
+  } else {
+    state.mode = "2d";
+    showToast("Opened in fast 2D floor plan mode (3D CDN or WebGL unavailable).");
+  }
+  render2DPlan();
+  renderSheet();
+  updateControlsUI();
+}
+
+// Wait for deferred Three.js script load
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", boot);
+} else {
+  // Script at end of body — wait briefly for defer script if needed
+  if (window.THREE) boot();
+  else window.addEventListener("load", boot, { once: true });
+}
+</script>
+</body>
+</html>

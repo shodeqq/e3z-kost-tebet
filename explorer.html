@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>3D &amp; 2D Room Explorer — E3Z Kost Tebet</title>
-  <meta name="description" content="Interactive 3D and 2D floor plan explorer for Kost Putra E3Z 2.0 and E3Z Exclusive & Private Fitness Studio." />
+  <title>3D Explorer — E3Z Kost Tebet</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="explorer-page" data-page="explorer">
@@ -13,17 +12,17 @@
   <div class="explorer-shell">
     <div class="explorer-toolbar">
       <div class="toolbar-left">
-        <div class="prop-tabs" role="tablist" aria-label="Select Kos Property">
-          <button class="prop-tab active" data-prop="kos1" role="tab" type="button">Kos 1 · E3Z 2.0</button>
-          <button class="prop-tab" data-prop="kos2" role="tab" type="button">Kos 2 · Exclusive + Gym</button>
+        <div class="prop-tabs" role="tablist" aria-label="Branch">
+          <button class="prop-tab active" data-prop="kos1" role="tab" type="button">Kos 1</button>
+          <button class="prop-tab" data-prop="kos2" role="tab" type="button">Kos 2 · Gym</button>
         </div>
       </div>
       <div class="top-actions">
-        <div class="pill-toggle" title="Switch 3D view or lightweight 2D blueprint">
+        <div class="pill-toggle">
           <button id="btnMode3D" class="active" type="button">3D</button>
           <button id="btnMode2D" type="button">2D</button>
         </div>
-        <div class="pill-toggle" id="qualityToggle" title="Lite mode saves battery & memory on older phones">
+        <div class="pill-toggle" id="qualityToggle">
           <button id="btnQLite" class="active" type="button">Lite</button>
           <button id="btnQStd" type="button">Std</button>
         </div>
@@ -32,17 +31,17 @@
 
     <main class="workspace">
       <section class="viewport" id="viewport">
-        <canvas id="canvas3d" aria-label="Interactive 3D Kos Building View"></canvas>
+        <canvas id="canvas3d" aria-label="3D view"></canvas>
         <div id="labelsLayer"></div>
 
-        <div id="plan2d" aria-label="Interactive 2D Floor Plan">
+        <div id="plan2d" aria-label="2D floor plan">
           <div class="plan-wrap" id="plan2dWrap"></div>
         </div>
 
         <div class="hud-top">
           <div class="hud-group">
-            <div class="stepper" role="navigation" aria-label="3-Stage Walkthrough">
-              <button class="step-btn active" data-stage="building" type="button"><span class="step-num">1</span>Building</button>
+            <div class="stepper" role="navigation" aria-label="View stage">
+              <button class="step-btn active" data-stage="building" type="button"><span class="step-num">1</span>Exterior</button>
               <button class="step-btn" data-stage="inside" type="button"><span class="step-num">2</span>Inside</button>
               <button class="step-btn" data-stage="room" type="button" id="stepRoomBtn"><span class="step-num">3</span>Room</button>
             </div>
@@ -50,42 +49,41 @@
         </div>
 
         <div class="sample-banner" id="sampleBanner">
-          <span>Sample 3D layout, room prices &amp; availability — edit <b>DATA</b> in <code>data.js</code> with final numbers.</span>
-          <button id="closeBannerBtn" type="button" aria-label="Dismiss notice">×</button>
+          <span>Sample layout — edit <code>data.js</code></span>
+          <button id="closeBannerBtn" type="button" aria-label="Dismiss">×</button>
         </div>
 
-        <div class="orbit-hint">Drag to rotate · Scroll/Pinch to zoom</div>
+        <div class="orbit-hint">Drag · Pinch · Tap</div>
 
         <div class="hud-controls" id="hudControls">
           <div class="control-chip-row" id="floorControls">
             <button class="chip active" data-floor="all" type="button">All</button>
-            <button class="chip" data-floor="1" type="button">Floor 1</button>
-            <button class="chip" data-floor="2" type="button">Floor 2</button>
+            <button class="chip" data-floor="1" type="button">F1</button>
+            <button class="chip" data-floor="2" type="button">F2</button>
           </div>
           <div class="control-chip-row">
-            <button class="chip" id="btnAvailOnly" type="button"><span class="chip-dot" style="background:#e2966a"></span>Available only</button>
-            <button class="chip" id="btnWalkTour" type="button">Walk Tour</button>
+            <button class="chip" id="btnAvailOnly" type="button"><span class="chip-dot" style="background:#e89c6d"></span>Open</button>
+            <button class="chip" id="btnWalkTour" type="button">Tour</button>
             <button class="chip" id="btnResetCam" type="button">Reset</button>
           </div>
         </div>
 
         <div class="stage-cta">
           <button class="btn-secondary" id="btnBackStage" type="button" style="display:none;">← Back</button>
-          <button class="btn-primary" id="btnMainCta" type="button">Enter Building →</button>
+          <button class="btn-primary" id="btnMainCta" type="button">Enter →</button>
         </div>
 
         <div class="toast" id="toastMsg"></div>
       </section>
 
       <aside class="sheet collapsed" id="sheet">
-        <div class="sheet-handle" id="sheetHandle" title="Tap to expand or collapse"><span></span></div>
+        <div class="sheet-handle" id="sheetHandle" title="Toggle"><span></span></div>
         <div class="sheet-scroll" id="sheetContent"></div>
         <div class="sheet-footer" id="sheetFooter"></div>
       </aside>
     </main>
   </div>
 
-  <!-- Three.js r128 UMD CDN (loaded ONLY on explorer.html; falls back to 2D SVG if offline) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="data.js"></script>
   <script src="site.js"></script>
